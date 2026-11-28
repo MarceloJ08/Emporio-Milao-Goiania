@@ -38,16 +38,33 @@ export function matchesWineShortcut(product, shortcut) {
   if (!shortcut) return true;
   if (!catalogWineType(product)) return false;
   if (shortcut === 'ate150') return wineInBudget(product.price, {budget: shortcut});
-  if (shortcut === 'presente') return product.ocasioes?.includes('presente') ?? false;
+  if (shortcut === 'presente') return Boolean(product.ocasioes?.includes('presente') ||
+    matchWineCollection(product, 'premium'));
   return shortcut === 'carne' && winePairings(product).includes('carne');
 }
 
 export function winePairings(product) {
   const pairings = (product.harmoniza_com ?? []).filter(key => Object.hasOwn(FOOD, key));
   if (pairings.length) return pairings;
-  if (catalogWineType(product) === 'tinto' && product.estilo === 'seco' &&
-      ['medio', 'encorpado'].includes(product.corpo) && ['media', 'alta'].includes(product.taninos)) return ['carne'];
+  const type = catalogWineType(product);
+  if (type !== 'tinto' || ['suave', 'doce'].includes(product.estilo)) return [];
+  const knownBody = product.estilo === 'seco' &&
+    ['medio', 'encorpado'].includes(product.corpo) && ['media', 'alta'].includes(product.taninos);
+  const grapes = searchWords(product.uvas ?? []);
+  const suitableGrapes = ['malbec', 'cabernet', 'syrah', 'shiraz', 'touriga', 'tannat'];
+  if (knownBody || (!product.corpo && suitableGrapes.some(grape => grapes.includes(grape)))) return ['carne'];
   return [];
+}
+
+export function wineRegion(product) {
+  if (product.regiao_vinho) return product.regiao_vinho;
+  const [region, grapeDescription] = (product.description ?? '').split('|').map(value => value.trim());
+  if (!region || region.length > 100 || !grapeDescription || !product.uvas?.length) return '';
+  const grapeWords = searchWords(grapeDescription).join(' ');
+  return product.uvas.some(grape => {
+    const grapeName = searchWords(grape).join(' ');
+    return grapeName && grapeWords.includes(grapeName);
+  }) ? region : '';
 }
 
 export function wineVolume(product) {

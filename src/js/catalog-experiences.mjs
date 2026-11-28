@@ -1,7 +1,7 @@
 
 import {BODY,STYLE,TYPE,INTENSITY,FOOD,OCCASION,KIT_CATEGORY,GIFT_OCCASION,CARD_STYLE,BUDGET,TASTE,PROFILE_FIELDS,SOMMELIER_FOOD,eligibleStores,totalAvailability,recommendWines,wineInBudget,parseWineBudget,wineReason,wineOverview,money,safeHtml as h,hasOffensiveText} from './catalog-profile.mjs';
 import {catalogWineType} from './catalog-collections.mjs';
-import { winePairings, wineVintage, wineVolume } from './catalog-shopping.mjs';
+import { winePairings, wineRegion, wineVintage, wineVolume } from './catalog-shopping.mjs';
 
 let client;
 let pageDialog;
@@ -217,7 +217,7 @@ function renderDetails(panel,p){
   const wineFacts = wine ? [
     detailPair('Safra cadastrada', vintage || 'Consulte a loja'),
     detailPair('Volume', wineVolume(p) || 'Não informado'),
-    detailPair('Região', p.regiao_vinho || 'Não informada'),
+    detailPair('Região', wineRegion(p) || 'Não informada'),
     detailPair('Uvas', p.uvas?.join(', ') || 'Não informadas'),
     detailPair('Harmonização sugerida', listLabels(winePairings(p), FOOD) || 'Consulte a equipe'),
   ].join('') : '';
