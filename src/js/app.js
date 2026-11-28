@@ -695,13 +695,15 @@ document.getElementById('search').addEventListener('input',renderProducts);docum
 
 let currentCollection=null;
 const blackFridaySelection = new Set(["cardapio-julia-florista-tinto","cardapio-royal-salute-21-anos-the-signature-blend","cardapio-campari-aperitivo","cardapio-bottega-pistacchio-500-ml","cardapio-kit-norton-altura-malbec-com-decanter","cardapio-kit-santa-carolina-anniversary-com-decanter","cardapio-breez-cooler-galiotto-maca-verde","cardapio-breez-cooler-galiotto-pessego","cardapio-breez-cooler-galiotto-morango"]);
+const collectionPrice = document.getElementById('collectionPrice');
+const priceCeilings = new Set(Array.from(collectionPrice.options, option => option.value).filter(Boolean));
 function collectionFromUrl(){
  const params=new URLSearchParams(location.search);
  if(!params.has('colecao'))return null;
  const category=params.get('colecao')||'Vinhos';
  const alcoholFree=isAlcoholFreeCollection(category);
  const style=params.get('estilo')||'';
- return {category:alcoholFree?ALCOHOL_FREE_COLLECTION:category,country:params.get('pais')||'',style:alcoholFree&&!ALCOHOL_FREE_WINES.includes(style)?'':style};
+ return {category:alcoholFree?ALCOHOL_FREE_COLLECTION:category,country:params.get('pais')||'',maxPrice:priceCeilings.has(params.get('preco'))?params.get('preco'):'',style:alcoholFree&&!ALCOHOL_FREE_WINES.includes(style)?'':style};
 }
 function collectionMatches(product,collection){
  const cat=(product.category||'').toLowerCase();
@@ -720,8 +722,8 @@ function collectionMatches(product,collection){
  return categoryMatch&&(!collection.style||(matchWineCollection(product,collection.style)??true));
 }
 function openCollection(collection){
- currentCollection={category:collection.category||'Vinhos',country:collection.country||'',style:collection.style||''};
- const params=new URLSearchParams();params.set('colecao',currentCollection.category);if(currentCollection.country)params.set('pais',currentCollection.country);if(currentCollection.style)params.set('estilo',currentCollection.style);
+ currentCollection={category:collection.category||'Vinhos',country:collection.country||'',style:collection.style||'',maxPrice:collection.maxPrice||''};
+ const params=new URLSearchParams();params.set('colecao',currentCollection.category);if(currentCollection.country)params.set('pais',currentCollection.country);if(currentCollection.style)params.set('estilo',currentCollection.style);if(currentCollection.country&&currentCollection.maxPrice)params.set('preco',currentCollection.maxPrice);
  history.pushState({collection:currentCollection},'',location.pathname+'?'+params.toString());
  renderCollection();window.scrollTo({top:0,behavior:'smooth'});
 }
@@ -741,27 +743,39 @@ function renderCollection(){
  document.getElementById('collectionTitle').textContent=title;
  document.getElementById('collectionDescription').textContent=c.category==='Vinhos premium'?'Vinhos selecionados com preço de tabela a partir de '+brl(PREMIUM_WINE_PRICE)+' e rótulos premium do catálogo.':c.category==='Seleção Black Friday'?'Seleção publicada no cardápio oficial do Empório Milão.':c.country?'Explore os rótulos desta origem. Filtre por estilo, compare preços e adicione à sua sacola.':'Uma página dedicada a '+c.category.toLowerCase()+', com produtos, preços e ofertas publicados pela loja.';
  document.getElementById('collectionSearch').value='';
+ collectionPrice.hidden=!c.country;
+ collectionPrice.value=c.country?c.maxPrice||'':'';
  const alcoholFree=isAlcoholFreeCollection(c.category);
  const styles=alcoholFree?['Todos os estilos',...ALCOHOL_FREE_WINES]:['Todos os estilos',...(c.country==='Portugal'?['Vinho do Porto']:[]),'Tintos','Brancos','Rosés','Espumantes','Premium'];
  document.getElementById('collectionStyles').innerHTML=(c.country||alcoholFree?styles:[]).map(s=>'<button type="button" class="collection-style '+((!c.style&&s==='Todos os estilos')||c.style===s?'active':'')+'" data-style="'+escapeHtml(s)+'">'+escapeHtml(s==='Todos os estilos'&&alcoholFree?'Todas as bebidas':s)+'</button>').join('');
- document.querySelectorAll('#collectionStyles [data-style]').forEach(b=>b.onclick=()=>openCollection({category:c.category,country:c.country,style:b.dataset.style==='Todos os estilos'?'':b.dataset.style}));
+ document.querySelectorAll('#collectionStyles [data-style]').forEach(b=>b.onclick=()=>openCollection({category:c.category,country:c.country,maxPrice:c.maxPrice,style:b.dataset.style==='Todos os estilos'?'':b.dataset.style}));
  renderCollectionProducts();
 }
 function renderCollectionProducts(append=false){
  if(append!==true)collectionLimit=catalogPageSize;
  const c=currentCollection;if(!c)return;
- const q=document.getElementById('collectionSearch').value.toLowerCase(),sort=document.getElementById('collectionSort').value;
- let list=products.filter(p=>collectionMatches(p,c)&&(!q||(''+p.name+' '+p.category+' '+p.country+' '+p.description).toLowerCase().includes(q)));
+ const q=document.getElementById('collectionSearch').value.trim(),sort=document.getElementById('collectionSort').value;
+ const maxPrice=c.country&&c.maxPrice?Number(c.maxPrice):Infinity;
+ let list=products.filter(p=>collectionMatches(p,c)&&p.price<=maxPrice&&matchesCatalogSearch(p,q));
  if(sort==='low')list.sort((a,b)=>a.price-b.price);if(sort==='high')list.sort((a,b)=>b.price-a.price);if(sort==='name')list.sort((a,b)=>a.name.localeCompare(b.name));
  const el=document.getElementById('collectionProducts');
  if(!list.length && c.category==='Promoções do dia'){el.innerHTML='<p class="collection-empty">'+(q?'Nenhuma oferta corresponde à busca.':'Nenhuma promoção publicada para hoje.')+'</p>';return;}
- if(!list.length&&q){el.innerHTML='<p class="collection-empty">Nenhum produto corresponde à busca nesta categoria.</p>';return;}
+ if(!list.length&&(q||Number.isFinite(maxPrice))){el.textContent='Nenhum produto encontrado. Ajuste a busca ou os filtros.';return;}
  if(!list.length){el.innerHTML='<div class="collection-empty"><div class="empty-seal">M</div><div class="eyebrow">Seleção em preparação</div><h3>Estamos preparando esta prateleira.</h3><p>Ainda não há produtos publicados nesta coleção no catálogo online. Não exibimos rótulos, preços ou descontos estimados. Fale com nossa equipe para consultar a disponibilidade atual.</p><a class="btn primary" target="_blank" href="'+waLink('Olá! Gostaria de consultar produtos e preços da coleção '+[c.category,c.country,c.style].filter(Boolean).join(' · ')+'.')+'">Consultar a equipe</a></div>';return;}
  renderCatalogPage(el,list,collectionLimit,p=>'<article class="product">'+productArtHtml(p)+favoriteButton(p,'favorite-on-card')+'<div class="product-body"><div class="product-meta">'+escapeHtml(p.country||'Empório Milão')+' · '+escapeHtml(p.category)+'</div><h3>'+escapeHtml(p.name)+'</h3><p>'+escapeHtml(p.descricao_curta||p.description||'Produto selecionado pelo Empório Milão.')+'</p>'+wineVintageBadge(p)+productPriceHtml(p)+catalogDetailsButton(p)+'<button class="add" data-add-collection="'+escapeHtml(p.id)+'">Adicionar à sacola +</button></div></article>',()=>{collectionLimit+=catalogPageSize;renderCollectionProducts(true);});
  el.querySelectorAll('[data-add-collection]').forEach(b=>b.onclick=()=>add(b.dataset.addCollection));
 }
 document.getElementById('collectionSearch').addEventListener('input',renderCollectionProducts);
 document.getElementById('collectionSort').addEventListener('change',renderCollectionProducts);
+collectionPrice.addEventListener('change',()=>{
+ if(!currentCollection?.country)return;
+ currentCollection.maxPrice=collectionPrice.value;
+ const url=new URL(location.href);
+ if(currentCollection.maxPrice)url.searchParams.set('preco',currentCollection.maxPrice);
+ else url.searchParams.delete('preco');
+ history.replaceState({collection:currentCollection},'',url);
+ renderCollectionProducts();
+});
 document.getElementById('backHome').onclick=()=>closeCollection();
 window.addEventListener('popstate',()=>{if(recoveryOpen)return;if(new URLSearchParams(location.search).get('admin')==='1'){openAdminPanel(true);}else if(new URLSearchParams(location.search).get('vendas')==='1'){openSalesPanel(true);}else if(document.body.classList.contains('admin-mode')){document.body.classList.remove('admin-mode','sales-mode');document.getElementById('adminPage').hidden=true;}const route=collectionFromUrl();if(route){currentCollection=route;renderCollection();}else closeCollection(false);});
 

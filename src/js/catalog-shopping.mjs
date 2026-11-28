@@ -1,8 +1,7 @@
 import { catalogWineType, matchWineCollection } from './catalog-collections.mjs';
-import { BUDGET, FOOD, wineInBudget } from './catalog-profile.mjs';
+import { FOOD } from './catalog-profile.mjs';
 
 export const wineShortcuts = [
-  ['ate150', BUDGET.ate150.label],
   ['presente', 'Para presentear'],
   ['carne', 'Para acompanhar carnes'],
 ];
@@ -37,7 +36,6 @@ export function matchesCatalogSearch(product, query) {
 export function matchesWineShortcut(product, shortcut) {
   if (!shortcut) return true;
   if (!catalogWineType(product)) return false;
-  if (shortcut === 'ate150') return wineInBudget(product.price, {budget: shortcut});
   if (shortcut === 'presente') return Boolean(product.ocasioes?.includes('presente') ||
     matchWineCollection(product, 'premium'));
   return shortcut === 'carne' && winePairings(product).includes('carne');

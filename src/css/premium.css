@@ -73,6 +73,8 @@ header{background:rgba(249,247,242,.96);border-bottom:1px solid rgba(58,44,34,.1
 .category small{font-size:10px;color:#81756b}
 .catalog{background:#ece6dd}
 .catalog-toolbar,.collection-toolbar{gap:12px}
+.collection-toolbar{flex-wrap:wrap}
+.collection-toolbar .select{max-width:100%}
 .search,.select{border:1px solid #d8cfc3;border-radius:0;background:#f9f6f0;padding:15px 17px;font-size:11px}
 .chip{border:1px solid #d5cabe;border-radius:0;background:transparent;color:#675a50;font-size:9px;letter-spacing:.1em;text-transform:uppercase;padding:10px 14px}
 .chip.active,.chip:hover{background:#39262b;border-color:#39262b;color:#fff8ed}
