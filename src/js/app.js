@@ -533,7 +533,7 @@ const recommendedIds = [
   'cardapio-solaia-antinori-2021',
   'cardapio-castillo-ygay-gran-reserva-especial-marques-de-murrieta-2011',
   'cardapio-pera-manca-branco-2023-1-5-l',
-  'cardapio-miraval-rose-cotes-de-provence'
+  'cardapio-barca-velha-casa-ferreirinha'
 ];
 function storeDay() {
   return new Intl.DateTimeFormat('sv-SE', {timeZone:'America/Sao_Paulo'}).format(new Date());
