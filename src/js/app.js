@@ -1678,6 +1678,7 @@ async function loadAdminDashboard({background = false} = {}){
  updateOrderStatusChart(statusChart,orders);
  areaPanels.finance.prepend(statusChart);
 
+ const productsById=new Map(productRows.map(product=>[product.id,product]));
  const promotionPanel=areaPanels.promotions;
  const wines=productRows.filter(p=>p.active&&isWine(p));
  promotionPanel.innerHTML='<section class="admin-section"><h2>Promoções do dia</h2><p>Escolha o vinho e informe o preço da oferta. O preço normal volta à meia-noite de Goiânia.</p><form class="admin-form promo-form"><div class="promo-catalog"><label>Buscar vinho por nome ou país<input type="search" id="promoSearch" autocomplete="off"></label><label>Vinho em oferta<select id="promoWine" size="8" required></select></label><small id="promoMatches" role="status"></small></div><div class="promo-price"><div id="promoPreview"></div><label>Preço da oferta (R$)<input id="promoPrice" type="number" min="0.01" step="0.01" required></label><button class="admin-primary" type="submit">Publicar oferta de hoje</button></div></form><h3>Ofertas publicadas hoje</h3><ul class="promo-current"></ul></section>';
