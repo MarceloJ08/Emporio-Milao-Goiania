@@ -1180,7 +1180,7 @@ async function renderSalesWorkspace(){
            <strong id="saleGrandTotal" aria-live="polite"></strong></div>
          <div id="saleTotals"></div>
          <button type="button" class="admin-primary sale-next" id="saleNext">Avançar para pagamento</button>
-         <div class="sale-brand"><img class="emporio-brand-image" src="/src/images/emporio-milao-nova-suica.webp" width="1000" height="314" alt="Empório Milão — Nova Suíça"></div>
+         <div class="sale-brand"><img class="emporio-brand-image" src="/src/images/emporio-milao-logo.svg" width="1000" height="314" alt="Empório Milão"></div>
        </aside>
        <nav class="sale-commands" aria-label="Comandos da venda">
          <button type="button" data-sale-focus="saleProductSearch"><kbd>F2</kbd> Produto</button>
