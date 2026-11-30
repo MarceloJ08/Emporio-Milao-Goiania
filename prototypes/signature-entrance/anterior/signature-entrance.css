@@ -1,0 +1,268 @@
+.signature-intro {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  overflow: hidden;
+  color: #fff1d9;
+}
+
+html[data-signature] {
+  overflow: hidden;
+}
+
+html[data-signature] .signature-intro {
+  display: block;
+}
+
+.intro-stage,
+.intro-poster,
+.intro-poster img,
+.intro-perspective,
+.intro-world,
+.intro-room-shade {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.intro-stage {
+  overflow: hidden;
+  pointer-events: none;
+  --logo-source: url("./store/images/emporio-milao-logo.svg");
+}
+
+.intro-poster {
+  display: block;
+  background: #140a06;
+}
+
+.intro-poster img {
+  object-fit: cover;
+  object-position: center;
+}
+
+.intro-perspective {
+  visibility: hidden;
+  perspective: var(--perspective, 850px);
+  perspective-origin: 50% 50%;
+}
+
+html[data-signature="playing"] .intro-perspective {
+  visibility: visible;
+}
+
+html[data-signature="playing"] .intro-poster {
+  visibility: hidden;
+}
+
+.intro-world,
+.intro-door {
+  transform-style: preserve-3d;
+}
+
+html[data-signature="playing"] :is(.intro-world, .intro-door) {
+  will-change: transform;
+}
+
+.intro-room-shade {
+  background: rgba(31, 16, 9, .24);
+}
+
+.intro-amber {
+  position: absolute;
+  inset-block: 0;
+  left: 50%;
+  width: clamp(62px, 13vw, 210px);
+  margin-left: calc(clamp(62px, 13vw, 210px) / -2);
+  opacity: 0;
+  background:
+    radial-gradient(ellipse at 50% 44%, rgba(255, 223, 154, .4), transparent 59%),
+    linear-gradient(90deg, transparent, rgba(199, 103, 30, .14) 18%, rgba(247, 168, 62, .56) 43%, #ffe7b8 50%, rgba(247, 168, 62, .56) 57%, rgba(199, 103, 30, .14) 82%, transparent);
+}
+
+.intro-jamb,
+.intro-lintel,
+.intro-door,
+.intro-door-skin,
+.intro-door-edge,
+.intro-half-mark,
+.intro-wordmark,
+.intro-glint {
+  position: absolute;
+}
+
+.intro-jamb,
+.intro-lintel,
+.intro-door-skin {
+  background-image: var(--texture);
+  background-repeat: no-repeat;
+  background-size: var(--photo-width) var(--photo-height);
+}
+
+.intro-jamb {
+  top: var(--photo-top);
+  width: var(--jamb-width);
+  height: var(--photo-height);
+}
+
+.intro-jamb-left {
+  left: var(--photo-left);
+}
+
+.intro-jamb-right {
+  left: var(--hinge-right);
+  background-position: calc(var(--jamb-width) - var(--photo-width)) 0;
+}
+
+.intro-lintel {
+  top: var(--photo-top);
+  left: var(--photo-left);
+  width: var(--photo-width);
+  height: var(--head-height);
+}
+
+.intro-door {
+  top: var(--blade-top);
+  width: var(--blade-width);
+  height: var(--blade-height);
+}
+
+.intro-door-left {
+  left: var(--hinge-left);
+  transform-origin: left center;
+}
+
+.intro-door-right {
+  left: var(--seam);
+  transform-origin: right center;
+}
+
+.intro-door-skin,
+.intro-half-mark {
+  inset: 0;
+  backface-visibility: hidden;
+}
+
+.intro-door-left .intro-door-skin {
+  background-position: calc(0px - var(--jamb-width)) calc(0px - var(--head-height));
+}
+
+.intro-door-right .intro-door-skin {
+  background-position: calc(var(--photo-width) / -2) calc(0px - var(--head-height));
+}
+
+.intro-door-edge {
+  inset-block: 0;
+  width: clamp(5px, 1vw, 12px);
+  background: linear-gradient(90deg, #1e0c05, #583015 62%, #2e180c);
+}
+
+.intro-door-left .intro-door-edge {
+  right: 0;
+  transform-origin: right center;
+  transform: rotateY(-90deg);
+}
+
+.intro-door-right .intro-door-edge {
+  left: 0;
+  transform-origin: left center;
+  transform: rotateY(90deg);
+}
+
+.intro-half-mark {
+  overflow: hidden;
+}
+
+.intro-wordmark {
+  --ink-edge: 0%;
+  top: var(--logo-top);
+  width: var(--logo-width);
+  aspect-ratio: 1000 / 314;
+  background: none;
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(var(--ink-edge) - 10%), transparent var(--ink-edge));
+  mask-image: linear-gradient(90deg, #000 calc(var(--ink-edge) - 10%), transparent var(--ink-edge));
+}
+
+.intro-door-left .intro-wordmark {
+  left: calc(var(--blade-width) - var(--logo-width) / 2);
+}
+
+.intro-door-right .intro-wordmark {
+  left: calc(var(--logo-width) / -2);
+}
+
+.intro-wordmark img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.intro-glint {
+  inset: 0;
+  -webkit-mask: var(--logo-source) center / 100% 100% no-repeat;
+  mask: var(--logo-source) center / 100% 100% no-repeat;
+}
+
+.intro-glint-beam {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  background: linear-gradient(104deg, transparent 39%, rgba(255, 210, 139, .13) 46%, rgba(255, 242, 204, .76) 50%, rgba(255, 217, 160, .14) 54%, transparent 61%);
+}
+
+.intro-skip {
+  position: fixed;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  min-height: 44px;
+  padding: .6rem .92rem;
+  border: 1px solid rgba(234, 189, 128, .54);
+  border-radius: .25rem;
+  background: #23140e;
+  color: #fff1d9;
+  font: 600 .72rem/1.3 Inter, system-ui, sans-serif;
+  letter-spacing: .025em;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.intro-skip:hover {
+  background: #3b2518;
+}
+
+.intro-skip:focus-visible {
+  outline: 2px solid #ffe3b3;
+  outline-offset: 3px;
+}
+
+.intro-controls {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: .45rem 1rem;
+  padding: .7rem 1rem;
+  border-top: 1px solid #443120;
+  background: #20130d;
+  color: #e8d1ae;
+  text-align: center;
+  font: 500 .75rem/1.5 Inter, system-ui, sans-serif;
+}
+
+.intro-controls a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-signature] {
+    overflow: auto;
+  }
+
+  html[data-signature] .signature-intro {
+    display: none;
+  }
+}

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#20130d">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Empório Milão · The Signature Entrance</title>
+  <link rel="icon" href="data:,">
+  <style>.signature-intro { display: none; }</style>
+  <script src="./intro-boot.js"></script>
+  <link rel="stylesheet" href="./store/css/fonts.css">
+  <link rel="stylesheet" href="./store/css/styles.css">
+  <link rel="stylesheet" href="./store/css/premium.css">
+  <link rel="stylesheet" href="./store/css/brand-refresh.css">
+  <link rel="stylesheet" href="./store/css/catalog-experiences.css">
+  <link rel="stylesheet" href="./store/css/cellar-theme.css">
+  <link rel="stylesheet" href="./signature-entrance.css" data-signature-resource>
+  <script defer src="./vendor/gsap-3.13.0.min.js" data-signature-resource></script>
+  <script type="module" src="./intro.js" data-signature-resource></script>
+</head>
+<body>
+  <section id="signature-intro" class="signature-intro" aria-label="Introdução do Empório Milão">
+    <div class="intro-stage" aria-hidden="true">
+      <picture class="intro-poster">
+        <source media="(max-aspect-ratio: 4/5)" srcset="./assets/doors-mobile.webp">
+        <img src="./assets/doors-desktop.webp" alt="" fetchpriority="high" data-signature-resource>
+      </picture>
+      <canvas class="intro-film"></canvas>
+    </div>
+    <button class="intro-skip" type="button" data-signature-skip>Pular introdução</button>
+  </section>
+  <div id="storefront">
+<div class="announcement" id="announcementBar">EMPÓRIO MILÃO <span>·</span> UMA SELEÇÃO À ALTURA DOS SEUS MOMENTOS</div>
+<header><div class="nav">
+<a class="logo emporio-brand-link" href="#top" aria-label="Empório Milão — início"><img class="emporio-brand-image" src="./store/images/emporio-milao-logo.svg" width="1000" height="314" alt=""></a>
+<nav class="links" id="siteLinks"><a href="https://emporio-milao-goiania.vercel.app/?colecao=Promoções%20do%20dia">Promoções do dia</a><a href="https://emporio-milao-goiania.vercel.app/?colecao=Seleção%20Black%20Friday">Black Friday</a><a href="#catalogo">Nossa seleção</a><a href="#kit-presente" data-catalog-feature="openGiftKit">Kit Presente</a><a href="#origens">Por país</a><a href="#unidades">Nossas unidades</a></nav>
+<button class="mobile-menu-toggle" id="mobileMenuToggle" type="button" aria-expanded="false" aria-controls="siteLinks">Menu</button>
+<div class="navright"><button class="iconbtn" id="accountBtn" aria-label="Entrar ou cadastrar" disabled>Login</button><button class="cartbtn" id="openCart" disabled>Sacola <span class="count" id="cartCount">0</span></button></div>
+</div></header>
+<nav class="origin-nav" id="origens" aria-label="Vinhos por país"><b>Vinhos por país</b><div id="countryList"><a class="country-pill" href="https://emporio-milao-goiania.vercel.app/?colecao=Vinhos&amp;pais=%C3%81frica+do+Sul">África do Sul</a><a class="country-pill" href="https://emporio-milao-goiania.vercel.app/?colecao=Vinhos&amp;pais=Argentina">Argentina</a><a class="country-pill" href="https://emporio-milao-goiania.vercel.app/?colecao=Vinhos&amp;pais=Austr%C3%A1lia">Austrália</a><a class="country-pill" href="https://emporio-milao-goiania.vercel.app/?colecao=Vinhos&amp;pais=Brasil">Brasil</a><a class="country-pill" href="https://emporio-milao-goiania.vercel.app/?colecao=Vinhos&amp;pais=Chile">Chile</a><a class="country-pill" href="https://emporio-milao-goiania.vercel.app/?colecao=Vinhos&amp;pais=Espanha">Espanha</a><a class="country-pill" href="https://emporio-milao-goiania.vercel.app/?colecao=Vinhos&amp;pais=Estados+Unidos">Estados Unidos</a><a class="country-pill" href="https://emporio-milao-goiania.vercel.app/?colecao=Vinhos&amp;pais=Fran%C3%A7a">França</a><a class="country-pill" href="https://emporio-milao-goiania.vercel.app/?colecao=Vinhos&amp;pais=It%C3%A1lia">Itália</a><a class="country-pill" href="https://emporio-milao-goiania.vercel.app/?colecao=Vinhos&amp;pais=Nova+Zel%C3%A2ndia">Nova Zelândia</a><a class="country-pill" href="https://emporio-milao-goiania.vercel.app/?colecao=Vinhos&amp;pais=Portugal">Portugal</a><a class="country-pill" href="https://emporio-milao-goiania.vercel.app/?colecao=Vinhos&amp;pais=Uruguai">Uruguai</a></div></nav>
+<section class="benefit-strip" aria-label="Vantagens do Empório Milão"><div><span class="benefit-icon"><svg class="store-icon" aria-hidden="true" focusable="false"><use href="./store/icons.svg#card"></use></svg></span><b>Pagamento no cartão</b><small>Praticidade na hora de pagar</small></div><div><span class="benefit-icon"><svg class="store-icon" aria-hidden="true" focusable="false"><use href="./store/icons.svg#pin"></use></svg></span><b>Entrega em Goiânia</b><small>Consulte condições e disponibilidade</small></div><div><span class="benefit-icon"><svg class="store-icon" aria-hidden="true" focusable="false"><use href="./store/icons.svg#chat"></use></svg></span><b>Atendimento online</b><small>Uma equipe pronta para ajudar</small></div></section>
+<main id="top">
+<section class="hero cellar-opening" aria-labelledby="cellarOpeningTitle">
+  <div class="cellar-opening-inner">
+    <div class="cellar-intro">
+      <h1 id="cellarOpeningTitle" tabindex="-1">Uma boa escolha.<br>Um grande momento.</h1>
+      <p>Vinhos, destilados, carnes especiais e sabores selecionados para transformar encontros em experiências memoráveis.</p>
+      <div class="cellar-actions">
+        <a class="btn primary" href="#catalogo">Explore nossa seleção</a>
+        <a class="btn ghost" href="https://wa.me/556236367239?text=Ol%C3%A1%2C%20gostaria%20de%20receber%20uma%20indica%C3%A7%C3%A3o%20do%20Emp%C3%B3rio%20Mil%C3%A3o." target="_blank" rel="noopener">Fale com um especialista</a>
+      </div>
+    </div>
+    <figure class="cellar-gallery">
+      <img class="cellar-gallery-dark" src="./store/images/adega-madeira-escura.jpg" width="675" height="1200" alt="Garrafas guardadas em uma adega de madeira escura" fetchpriority="high">
+      <img class="cellar-gallery-light" src="./store/images/adega-madeira-iluminada.jpg" width="600" height="800" alt="Prateleiras curvas de madeira com garrafas e iluminação âmbar">
+    </figure>
+  </div>
+</section>
+
+
+<div class="manifesto"><div class="manifesto-inner"><div class="manifesto-item"><span class="num">01</span><div><b>Seleção especial</b><small>Produtos escolhidos para surpreender</small></div></div><div class="manifesto-item"><span class="num">02</span><div><b>Condições especiais</b><small>Ofertas transparentes e atualizadas</small></div></div><div class="manifesto-item"><span class="num">03</span><div><b>Atendimento próximo</b><small>Compra online com suporte humano</small></div></div></div></div>
+
+<section class="catalog" id="catalogo"><div class="container"><div class="section-top"><div><div class="eyebrow">Seleção da adega</div><h2 id="catalogTitle">Recomendados da casa</h2></div><p><a href="https://emporio-milao-goiania.vercel.app/?colecao=Ofertas">Ver ofertas</a> · <a href="https://emporio-milao-goiania.vercel.app/?colecao=Todos">Ver catálogo completo</a></p></div>
+<div class="catalog-toolbar" inert><input class="search" id="search" aria-label="Buscar no catálogo" placeholder="Busque por vinho, uva ou região"><select class="select" id="catalogCountry" aria-label="Filtrar por país"><option value="">Todos os países</option></select><select class="select" id="sort"><option value="default">Ordenar: recomendados</option><option value="low">Menor preço</option><option value="high">Maior preço</option><option value="name">Nome A–Z</option></select></div>
+<div class="chips" id="activeFilters"></div>
+<div class="chips" id="wineShortcuts" role="group" aria-label="Atalhos para escolher vinhos"></div><div class="grid" id="productGrid"><p class="empty">Consulte o catálogo completo para explorar os rótulos disponíveis.</p></div>
+<p class="catalog-disclaimer">Os itens e preços exibidos são os dados que puderam ser conferidos no cardápio público no momento da montagem. A equipe confirma a disponibilidade, o preço promocional e as condições durante o atendimento. Não exibimos preço “antes” sem uma referência promocional publicada e verificável.</p>
+</div></section>
+
+
+  <section class="cellar-curation" aria-labelledby="cellarCurationTitle">
+    <div class="container">
+      <div class="cellar-curation-layout">
+        <img src="./store/images/rolhas-de-vinho.jpg" width="736" height="1308" loading="lazy" decoding="async" alt="Rolhas de vinho de diferentes safras e produtores">
+        <h2 id="cellarCurationTitle">Da origem à taça, escolhemos vinhos que merecem ser descobertos.</h2>
+      </div>
+    </div>
+  </section>
+
+
+<section class="gift-banner" id="kit-presente" aria-labelledby="giftBannerTitle"><div class="container gift-banner-inner"><div><h2 id="giftBannerTitle">Um presente escolhido por você</h2><p>Combine vinho, acompanhamentos e um cartão com a sua mensagem.</p></div><button type="button" class="feature-button feature-primary" data-catalog-feature="openGiftKit" disabled>Montar Kit Presente</button></div></section>
+<section class="discover" id="colecao"><div class="container"><div class="section-top"><div><div class="eyebrow">Explore por universo</div><h2>Seu caminho começa aqui.</h2></div><p>Uma navegação pensada para encontrar rapidamente o que combina com sua ocasião — da adega à mesa posta.</p></div><div class="category-grid" id="categoryGrid"><a class="category" href="https://emporio-milao-goiania.vercel.app/?colecao=Vinhos"><span class="symbol"><svg class="store-icon" aria-hidden="true" focusable="false"><use href="./store/icons.svg#wine"></use></svg></span><b>Vinhos</b><small>Vinhos de todas as origens</small></a><a class="category" href="https://emporio-milao-goiania.vercel.app/?colecao=Destilados"><span class="symbol"><svg class="store-icon" aria-hidden="true" focusable="false"><use href="./store/icons.svg#wine"></use></svg></span><b>Destilados</b><small>Destilados e licores</small></a><a class="category" href="https://emporio-milao-goiania.vercel.app/?colecao=Whiskys"><span class="symbol"><svg class="store-icon" aria-hidden="true" focusable="false"><use href="./store/icons.svg#wine"></use></svg></span><b>Whiskys</b><small>Scotch, Bourbon e mais</small></a><a class="category" href="https://emporio-milao-goiania.vercel.app/?colecao=Vinhos+premium"><span class="symbol"><svg class="store-icon" aria-hidden="true" focusable="false"><use href="./store/icons.svg#wine"></use></svg></span><b>Vinhos premium</b><small>Rótulos especiais</small></a><a class="category" href="https://emporio-milao-goiania.vercel.app/?colecao=Tintos"><span class="symbol"><svg class="store-icon" aria-hidden="true" focusable="false"><use href="./store/icons.svg#wine"></use></svg></span><b>Tintos</b><small>Vinhos tintos</small></a><a class="category" href="https://emporio-milao-goiania.vercel.app/?colecao=Vinho+do+Porto"><span class="symbol"><svg class="store-icon" aria-hidden="true" focusable="false"><use href="./store/icons.svg#wine"></use></svg></span><b>Vinho do Porto</b><small>Ruby, LBV, Tawny e mais</small></a><a class="category" href="https://emporio-milao-goiania.vercel.app/?colecao=Brancos"><span class="symbol"><svg class="store-icon" aria-hidden="true" focusable="false"><use href="./store/icons.svg#wine"></use></svg></span><b>Brancos</b><small>Vinhos brancos</small></a><a class="category" href="https://emporio-milao-goiania.vercel.app/?colecao=Ros%C3%A9s"><span class="symbol"><svg class="store-icon" aria-hidden="true" focusable="false"><use href="./store/icons.svg#wine"></use></svg></span><b>Rosés</b><small>Vinhos rosés</small></a><a class="category" href="https://emporio-milao-goiania.vercel.app/?colecao=Espumantes"><span class="symbol"><svg class="store-icon" aria-hidden="true" focusable="false"><use href="./store/icons.svg#wine"></use></svg></span><b>Espumantes</b><small>Brut, Moscatel e mais</small></a><a class="category" href="https://emporio-milao-goiania.vercel.app/?colecao=Carnes"><span class="symbol"><svg class="store-icon" aria-hidden="true" focusable="false"><use href="./store/icons.svg#wine"></use></svg></span><b>Carnes</b><small>Cortes especiais</small></a><a class="category" href="https://emporio-milao-goiania.vercel.app/?colecao=Utens%C3%ADlios"><span class="symbol"><svg class="store-icon" aria-hidden="true" focusable="false"><use href="./store/icons.svg#wine"></use></svg></span><b>Utensílios</b><small>Acessórios e taças</small></a><a class="category" href="https://emporio-milao-goiania.vercel.app/?colecao=Sucos"><span class="symbol"><svg class="store-icon" aria-hidden="true" focusable="false"><use href="./store/icons.svg#wine"></use></svg></span><b>Sucos</b><small>Sucos de fruta</small></a></div></div></section>
+<section class="membership" id="membership"><div class="container member-layout"><div><div class="eyebrow">Seu Empório, do seu jeito</div><h2>Crie sua conta.<br>Monte sua própria seleção.</h2><p>Cadastre seus dados para deixar sua experiência mais prática. Sua sacola fica salva neste navegador e pode ser enviada diretamente para o WhatsApp na hora de concluir o pedido.</p><a class="btn" style="background:var(--forest);color:white" href="#catalogo">Começar a escolher</a></div><form class="member-form" inert id="registerForm"><div class="eyebrow">Cadastro seguro</div><h3 style="font:25px 'DM Serif Display';font-weight:500;margin:8px 0">Criar minha conta</h3><label for="fullName">Nome completo</label><input id="fullName" required minlength="2" autocomplete="name" placeholder="Como podemos chamar você?"><label for="email">E-mail</label><input id="email" type="email" required autocomplete="email" placeholder="seuemail@exemplo.com"><label for="registerPassword">Senha forte (8+ caracteres, maiúscula, número e símbolo)</label><input id="registerPassword" type="password" required minlength="8" autocomplete="new-password" placeholder="Crie uma senha segura"><button type="submit">Criar conta</button><div class="fineprint">Cadastro protegido pelo Supabase Auth. Se a confirmação de e-mail estiver ativada, você receberá uma mensagem para validar seu endereço.</div></form></div></section>
+<section class="hours" id="horarios"><div class="container hours-grid"><div><div class="eyebrow">Planeje sua visita</div><h2>Estamos por aqui.</h2><p>Escolha seu melhor horário para passar no Empório Milão ou chamar nossa equipe. Os horários abaixo foram informados pela administração.</p><p><b>WhatsApp:</b> (62) 3636-7239</p></div><div class="hours-list" id="hoursList"><div class="hours-row"><span>Segunda a quinta</span><b>09:00 – 21:00</b></div><div class="hours-row"><span>Sexta e sábado</span><b>08:30 – 21:30</b></div><div class="hours-row"><span>Domingo</span><b>09:00 – 14:00</b></div></div></div></section>
+<section class="locations-section" id="unidades"><div class="container"><div class="locations-heading"><div><div class="eyebrow">Perto de você</div><h2>Encontre sua<br><em>unidade Milão.</em></h2></div><p>Três endereços em Goiânia para receber você. Escolha a unidade mais conveniente e trace sua rota.</p></div><div class="locations-grid"><article class="location-card location-featured"><span class="location-index">01 / GOIÂNIA</span><div class="location-pin"><svg class="store-icon" aria-hidden="true" focusable="false"><use href="./store/icons.svg#pin"></use></svg></div><h3>Alto da Glória</h3><p>Av. Eng. Eurico Viana, 22 · Qd. 04, Lt. 08/09<br>Setor Alto da Glória · Goiânia – GO<br>CEP 74815-725</p><a href="https://www.google.com/maps/search/?api=1&query=Emp%C3%B3rio+Mil%C3%A3o+Prime+Av+Engenheiro+Eurico+Viana+22+Goi%C3%A2nia+GO" target="_blank" rel="noopener">VER NO MAPA <svg class="store-icon" aria-hidden="true" focusable="false"><use href="./store/icons.svg#arrow-out"></use></svg></a></article><article class="location-card"><span class="location-index">02 / GOIÂNIA</span><div class="location-pin"><svg class="store-icon" aria-hidden="true" focusable="false"><use href="./store/icons.svg#pin"></use></svg></div><h3>Nova Suíça</h3><p>Av. C-233, 665 · Qd. 574, Lt. 14<br>Setor Bueno · Goiânia – GO<br>CEP 74290-040</p><a href="https://www.google.com/maps/search/?api=1&query=Emp%C3%B3rio+Mil%C3%A3o+Prime+Av+C-233+665+Goi%C3%A2nia+GO" target="_blank" rel="noopener">VER NO MAPA <svg class="store-icon" aria-hidden="true" focusable="false"><use href="./store/icons.svg#arrow-out"></use></svg></a></article><article class="location-card"><span class="location-index">03 / GOIÂNIA</span><div class="location-pin"><svg class="store-icon" aria-hidden="true" focusable="false"><use href="./store/icons.svg#pin"></use></svg></div><h3>Avenida Milão · Celina Park</h3><p>Av. Milão, 1.697 · Qd. CP13, Lt. 01<br>Residencial Celina Park · Goiânia – GO<br>CEP 74373-270</p><a href="https://www.google.com/maps/search/?api=1&query=Emp%C3%B3rio+Mil%C3%A3o+Prime+Av+Mil%C3%A3o+1697+Goi%C3%A2nia+GO" target="_blank" rel="noopener">VER NO MAPA <svg class="store-icon" aria-hidden="true" focusable="false"><use href="./store/icons.svg#arrow-out"></use></svg></a></article></div><div class="locations-contact"><span>Quer confirmar a unidade ideal?</span><a href="https://wa.me/556236367239" target="_blank" rel="noopener">Fale com nossa equipe pelo WhatsApp <svg class="store-icon" aria-hidden="true" focusable="false"><use href="./store/icons.svg#arrow-out"></use></svg></a></div></div></section>
+</main>
+<footer class="footer"><div class="footer-inner"><div class="footer-brand"><div class="footer-logo"><img class="emporio-brand-image" src="./store/images/emporio-milao-logo.svg" width="1000" height="314" alt="Empório Milão"></div><p>Uma experiência completa em vinhos, bebidas e produtos especiais. Boas escolhas começam aqui.</p><a href="https://www.instagram.com/emporiomilaoprimego/" target="_blank" rel="noopener">Instagram @emporiomilaoprimego <svg class="store-icon" aria-hidden="true" focusable="false"><use href="./store/icons.svg#arrow-out"></use></svg></a></div><div><h3>NAVEGUE</h3><p><a href="#catalogo">Nossa seleção</a><br><a href="#origens">Vinhos por origem</a><br><a href="#horarios">Horários</a><br><a href="#unidades">Nossas unidades</a></p></div><div><h3>ATENDIMENTO</h3><p>WhatsApp: (62) 3636-7239<br>Entrega em Goiânia<br>Atendimento online</p><a class="footer-whatsapp" href="https://wa.me/556236367239" target="_blank" rel="noopener">FALE COM A GENTE <svg class="store-icon" aria-hidden="true" focusable="false"><use href="./store/icons.svg#arrow-out"></use></svg></a></div></div><div class="footer-bottom"><span>© Empório Milão Prime · Goiânia, Goiás</span><span>Preços e disponibilidade sujeitos à confirmação pela loja.</span></div></footer>
+<a class="float" href="https://wa.me/556236367239?text=Ol%C3%A1%21%20Vim%20pelo%20site%20do%20Emp%C3%B3rio%20Mil%C3%A3o%20e%20gostaria%20de%20fazer%20um%20pedido." target="_blank">WhatsApp · Fazer pedido</a>
+    <div class="intro-controls">
+      <span>Protótipo local</span>
+      <a href="./">Rever introdução</a>
+      <a href="https://emporio-milao-goiania.vercel.app/">Abrir loja publicada</a>
+    </div>
+  </div>
+</body>
+</html>

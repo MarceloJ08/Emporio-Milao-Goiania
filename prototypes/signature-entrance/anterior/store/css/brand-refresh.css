@@ -1,0 +1,349 @@
+/* Empório Milão — identidade visual para apresentação */
+:root{
+  --ink:#1d2923;
+  --forest:#20372d;
+  --moss:#718574;
+  --gold:#b99a62;
+  --paper:#f4f2ec;
+  --white:#fffefa;
+  --muted:#6f756e;
+  --line:#deded4;
+  --red:#74434a;
+  --wine:#49343a;
+}
+html{scroll-behavior:smooth}
+body{background:var(--paper);color:var(--ink)}
+.announcement{background:#1d3028;color:#f4ecdc;border-bottom:1px solid #b99a6240}
+.announcement span{color:#d4b77f}
+header{background:rgba(255,254,250,.96);color:var(--ink);border-bottom:1px solid #d8d8ce;box-shadow:0 6px 24px #1d29230b}
+.logo{color:var(--forest)}
+.brand-mark{color:var(--gold);width:46px;height:46px}
+.brand-mark svg{filter:drop-shadow(0 2px 4px #b99a6220)}
+.logotype small{color:#6f776e}
+.logotype b{color:#20372d}
+.logotype em{color:#a18450}
+.links a{color:#4d5c52}
+.links a:hover,.links a:focus-visible{color:#a18450}
+.navright .iconbtn{border-color:#d6d8cf;color:var(--forest)}
+.navright .cartbtn{background:var(--forest);color:#fffefa;border-color:var(--forest)}
+.navright .count{background:var(--gold);color:#1d2923}
+.mobile-menu-toggle{color:var(--forest);border-color:#d6d8cf}
+.benefit-strip{background:#e9ece5;border-bottom:1px solid #d8ded5;color:#26372e}
+.benefit-strip small{color:#6c766d}
+.hero{background:#1d3028}
+.hero-shade{background:linear-gradient(90deg,rgba(18,35,28,.88),rgba(18,35,28,.46) 58%,rgba(18,35,28,.14))}
+.hero-copy h1,.hero-copy h1 i{color:#fffdf7}
+.hero-overline,.kicker,.hero-proof,.hero-bottomline{color:#eee5d5}
+.kicker-dot{background:var(--gold)}
+.btn.primary{background:var(--gold);color:#1d2923;border-color:var(--gold)}
+.btn.primary:hover{background:#d0b47e}
+.btn.ghost{border-color:#e7dfd0;color:#fffdf7}
+.hero-editorial{border-left-color:#b99a62}
+.hero-editorial h2,.hero-editorial h2 em{color:#f7f1e6}
+.hero-editorial p,.editorial-caption{color:#d8d5c9}
+.manifesto{background:#20372d;color:#fffdf7}
+.manifesto-item .num{color:#d2b77e}
+.manifesto-item small{color:#d3d8cf}
+.discover,.catalog,.wine-map,.hours,.locations-section{background:var(--paper)}
+.section-top h2,.locations-heading h2,.hours h2,.member-layout h2{color:#20372d}
+.eyebrow{color:#9a7c49}
+.section-top p,.locations-heading>p,.hours-grid p{color:#70766e}
+.category{background:#fffefa;border:1px solid #e0e1d8;box-shadow:0 8px 24px #20372d08;color:#26372e}
+.category:hover,.category.selected{border-color:#b99a62;box-shadow:0 12px 30px #20372d12;transform:translateY(-2px)}
+.category .symbol{color:#a78953}
+.product-card,.product,.collection-card{background:#fffefa;border-color:#e0e1d8;box-shadow:0 10px 28px #20372d08}
+.product-card:hover,.product:hover{box-shadow:0 16px 36px #20372d14}
+.search,.select,.collection-toolbar input,.collection-toolbar select{background:#fffefa;border-color:#d8ddd4;color:#24362d}
+.chip{border-color:#d7d9d0;color:#566258}
+.chip.active,.chip:hover{background:#20372d;color:#fffefa;border-color:#20372d}
+.country-layout{background:#fffefa;border:1px solid #e0e1d8}
+.country-btn{color:#46574c;border-bottom-color:#e7e8e0}
+.country-btn.active{background:#20372d;color:#fffefa}
+.country-content h3{color:#20372d}
+.country-note{background:#f0f1eb;border-left-color:#b99a62;color:#68736a}
+.membership{background:#e9ece5}
+.member-form{background:#fffefa;border:1px solid #dce0d7;box-shadow:0 16px 40px #20372d0c}
+.member-form input,.account-modal-card input,.checkout-form input,.checkout-form textarea{background:#fffefa;border-color:#d9ddd4;color:#1d2923}
+.member-form button,.account-modal-card .btn,.checkout{background:#20372d;color:#fffefa}
+.member-form button:hover,.account-modal-card .btn:hover,.checkout:hover{background:#304b3d}
+.hours-list,.location-card{background:#fffefa;border:1px solid #e0e1d8}
+.hours-row{border-bottom-color:#e7e8e0}
+.location-card h3{color:#20372d}
+.location-card a,.locations-contact a{color:#987a47}
+.location-featured{border-top:3px solid var(--gold)}
+.footer{background:#1d3028;color:#f6f1e6}
+.footer p,.footer-bottom{color:#c9d0c7}
+.footer h3{color:#d4b77f}
+.footer-logo .brand-mark{color:#d4b77f}
+.float{background:#b99a62;color:#1d2923;box-shadow:0 12px 28px #13271e30}
+.cart-drawer .drawer{background:#fffefa;color:#1d2923}
+.drawer-head,.cart-total{border-color:#e0e1d8}
+.modal-card{background:#fffefa;color:#1d2923;border:1px solid #deded4;box-shadow:0 24px 70px #14241c30}
+.modal-card h2{color:#20372d}
+.account-modal-card h3{color:#20372d}
+.text-action{color:#8a7044}
+.admin-page{background:#f1f2ec;color:#1d2923}
+.admin-topbar{background:#20372d;color:#fffefa;border-bottom:1px solid #b99a6240}
+.admin-seal,.admin-welcome-mark{background:#b99a62!important;color:#20372d!important}
+.admin-wrap{max-width:1440px}
+.admin-title-row h1{color:#20372d}
+.admin-kpi,.admin-section,.admin-area-selector{background:#fffefa!important;border:1px solid #e0e1d8!important;box-shadow:0 10px 28px #20372d08!important}
+.admin-kpi strong{color:#20372d}
+.admin-kpi small{color:#68736a}
+.admin-kpi em{color:#8a8f86}
+.admin-section h2,.admin-area-selector h2{color:#20372d}
+.admin-primary,.admin-refresh{background:#20372d!important;color:#fffefa!important;border-color:#20372d!important}
+.admin-secondary{background:#f5f3ec!important;color:#34463b!important;border:1px solid #d9ddd4!important}
+.admin-area-button{background:#f7f7f2!important;border-color:#dfe2d9!important;color:#20372d!important}
+.admin-area-button[aria-expanded="true"]{background:#20372d!important;border-color:#20372d!important;color:#fffefa!important}
+.admin-area-button small{color:#778077!important}
+.admin-area-button[aria-expanded="true"] small{color:#e3e8df!important}
+.admin-area-button i{color:#b99a62!important}
+.admin-discount-policy-note{background:#f1f0e8!important;border-left-color:#b99a62!important;color:#35463b!important}
+.admin-table th{background:#eef0e9;color:#4d5b50}
+.admin-table td{border-bottom-color:#e8e9e1}
+.admin-order-card{background:#fbfbf7;border-color:#e0e1d8}
+.admin-welcome{background:#fffefa!important;border-color:#e0e1d8!important;border-left-color:#b99a62!important;color:#20372d!important}
+.admin-welcome h2{color:#20372d!important}
+.admin-welcome p{color:#69756b!important}
+.admin-welcome-notice .admin-welcome-card{background:#fffefa;border-color:#dfe2d9}
+.admin-welcome-notice .admin-welcome-mark{background:#20372d!important;color:#d8bd86!important}
+.toast{background:#20372d;color:#fffefa}
+:focus-visible{outline:2px solid #b99a62;outline-offset:3px}
+@media(max-width:760px){
+ .nav{padding-left:18px;padding-right:18px}
+ .brand-mark{width:39px;height:39px}
+ .logotype b{font-size:27px}
+ .hero-editorial{display:none}
+ .benefit-strip{gap:12px}
+}
+
+/* Assinatura vertical: símbolo dourado acima do nome */
+.nav .logo{flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:112px}
+.nav .brand-mark{width:38px;height:34px}
+.nav .logotype{align-items:center;text-align:center}
+.nav .logotype small{font-size:7px;letter-spacing:.32em}
+.nav .logotype b{font-size:25px;letter-spacing:.07em}
+.nav .logotype em{font-size:6px;letter-spacing:.2em;margin-top:3px}
+@media(max-width:760px){.nav .logo{min-width:88px}.nav .brand-mark{width:34px;height:30px}.nav .logotype b{font-size:22px}}
+
+.store-icon{display:inline-block;width:1em;height:1em;flex:none;vertical-align:-.125em;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+#accountModal.confirmation-open:not(.mfa-open):not(.mfa-required) .account-modal-card > :not(#signupConfirmation):not(#closeModal){display:none!important}
+#signupConfirmation[hidden], #resendSignupForm[hidden], #registerForm[hidden]{display:none}
+.signup-confirmation{padding:12px 0 0;text-align:center;color:#20372d}
+.signup-confirmation h2{margin:4px 0 10px}
+.signup-confirmation p{margin:0 auto 8px;max-width:34ch}
+.signup-confirmation .confirmation-address{font-weight:700;color:#20372d;overflow-wrap:anywhere}
+.signup-confirmation .confirmation-status{margin-top:14px;color:#20372d;font-weight:700}
+.confirmation-envelope{display:block;width:min(116px,38vw);height:auto;margin:0 auto 12px}
+.confirmation-letter{animation:envelope-letter 2.4s ease-in-out 2}
+.confirmation-flap{transform-origin:60px 32px;animation:envelope-flap 2.4s ease-in-out 2}
+.confirmation-check{display:none;width:64px;height:64px;margin:8px auto 16px}
+.signup-confirmation[data-state="confirmed"] .confirmation-envelope{display:none}
+.signup-confirmation[data-state="confirmed"] .confirmation-check{display:block;animation:confirmation-check .32s ease-out both}
+@keyframes envelope-letter{0%,100%{transform:translateY(7px)}45%,58%{transform:translateY(-13px)}}
+@keyframes envelope-flap{0%,100%{transform:scaleY(.4)}45%,58%{transform:scaleY(1)}}
+@keyframes confirmation-check{from{opacity:.25;transform:scale(.87)}to{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){
+  .confirmation-letter,.confirmation-flap,.signup-confirmation[data-state="confirmed"] .confirmation-check{animation:none}
+}
+
+.password-field{position:relative;min-width:0}
+.password-field > input{display:block;width:100%;min-height:44px;padding-inline-end:50px;box-sizing:border-box}
+.password-field > input::-ms-reveal{display:none}
+.password-field > .password-toggle{
+  position:absolute;inset-block:0;inset-inline-end:0;
+  display:grid;place-items:center;width:44px;min-height:0;margin:0;padding:0;
+  border:0;background:transparent;color:#304b3d;cursor:pointer;
+}
+.password-field > .password-toggle:hover{background:transparent;color:#20372d}
+.password-toggle:focus-visible{outline:2px solid currentColor;outline-offset:-4px}
+.password-toggle .store-icon{width:20px;height:20px}
+
+#accountPanels{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));
+  gap:8px;margin-top:8px;
+}
+#accountPanels[hidden],#accountPanels > [hidden]{display:none}
+#accountPanels > .btn{margin:0;justify-content:center}
+#accountPanels > .btn:focus-visible{outline:2px solid #304b3d;outline-offset:2px}
+#accountModal.mfa-open .account-modal-card > :not(#mfaChallenge){display:none}
+.mfa-section[hidden], .mfa-section [hidden]{display:none}
+.mfa-section{color:#20372d}
+#mfaSettings{margin:12px 0;padding:12px;border:1px solid #d9ddd4}
+.mfa-section select{width:100%;min-height:44px;padding:8px;border:1px solid #d9ddd4;background:#fffefa;color:inherit}
+.mfa-section ul{padding:0;margin:8px 0;list-style:none}
+.mfa-section li{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;padding:4px 0}
+.mfa-section li span,.mfa-section code{overflow-wrap:anywhere}
+.mfa-section img{display:block;max-width:100%;height:auto;margin:12px auto;background:white}
+.mfa-section summary{cursor:pointer}
+.mfa-section [role="status"]{margin-block:8px}
+.mfa-section .text-action{min-height:44px}
+
+/* Emporio Milao — paleta oliva, borgonha e creme (2026) */
+:root{--ink:#28291f;--forest:#596044;--moss:#747b57;--gold:#b7a078;--paper:#f2ebdd;--white:#fbf7ef;--muted:#777364;--line:#ded4c3;--red:#641f32;--wine:#641f32}
+body{background:#f2ebdd;color:#28291f}.announcement{background:#343b2c;color:#f2ebdd}.announcement span{color:#b7a078}header{background:rgba(242,235,221,.97);border-bottom-color:#d8cbb7}.logo,.logotype b{color:#596044}.brand-mark{color:#b7a078}.logotype em{color:#641f32}.links a{color:#4e5540}.links a:hover{color:#641f32}.navright .iconbtn{border-color:#d8cbb7;color:#596044}.navright .cartbtn{background:#641f32;border-color:#641f32;color:#f2ebdd}.navright .count{background:#b7a078;color:#28291f}.benefit-strip{background:#e7dfd0;color:#343b2c}.benefit-strip small{color:#777364}.hero{background:#343b2c}.hero-shade{background:linear-gradient(90deg,rgba(34,39,29,.92),rgba(52,59,44,.56) 58%,rgba(52,59,44,.2))}.hero h1 i,.hero-overline,.kicker,.hero-proof,.hero-bottomline{color:#e6d5b8}.kicker-dot{background:#b7a078}.btn.primary{background:#b7a078;color:#28291f;border-color:#b7a078}.hero-editorial{border-left-color:#b7a078}.hero-editorial h2 em{color:#e6d5b8}.manifesto{background:#596044;color:#fbf7ef}.manifesto-item .num{color:#b7a078}.manifesto-item small{color:#e3e1d4}.discover,.wine-map,.hours{background:#f2ebdd}.section-top h2,.locations-heading h2,.hours h2,.member-layout h2{color:#596044}.eyebrow{color:#641f32}.category{background:#fbf7ef;border-color:#ded4c3;color:#343b2c}.category:hover,.category.selected{background:#596044;border-color:#596044;color:#fbf7ef}.category .symbol{color:#b7a078}.catalog{background:#e7dfd0}.product,.product-card,.collection-card{background:#fbf7ef;border-color:#ded4c3}.product-art{background:linear-gradient(135deg,#e7dfd0,#fbf7ef)}.product-meta{color:#747b57}.product h3{color:#343b2c}.prices .current{color:#641f32}.prices .discount{background:#641f32}.add{background:#641f32;border-color:#641f32;color:#fbf7ef}.add:hover{background:#596044;border-color:#596044;color:#fbf7ef}.chip.active,.chip:hover{background:#596044;border-color:#596044;color:#fbf7ef}.country-layout{background:#fbf7ef;border-color:#ded4c3}.country-list{background:#e7dfd0}.country-btn.active{background:#596044;color:#fbf7ef}.country-content h3{color:#596044}.membership{background:#e7dfd0}.member-form{background:#fbf7ef;border-color:#ded4c3}.member-form button,.account-modal-card .btn,.checkout{background:#641f32;color:#fbf7ef}.member-form button:hover,.account-modal-card .btn:hover,.checkout:hover{background:#596044}.hours{background:#fbf7ef}.hours-list,.location-card{background:#fbf7ef;border-color:#ded4c3}.location-card h3{color:#596044}.location-featured{border-top-color:#b7a078}.locations-section{background:#343b2c;color:#f2ebdd}.locations-heading h2{color:#fbf7ef}.locations-heading h2 em{color:#b7a078}.location-card,.location-featured{background:#3f4734}.location-index,.location-card>a,.locations-contact a{color:#b7a078}.footer{background:#28291f;color:#f2ebdd}.footer h3,.footer-logo{color:#b7a078}.footer p,.footer-bottom{color:#d2cabb}.footer a{color:#e6d5b8}.float{background:#641f32;color:#fbf7ef}.admin-topbar{background:#596044;color:#fbf7ef}.admin-primary,.admin-refresh{background:#596044!important;border-color:#596044!important}.admin-section,.admin-kpi,.admin-area-selector{background:#fbf7ef!important;border-color:#ded4c3!important}.admin-title-row h1,.admin-section h2,.admin-area-selector h2,.admin-kpi strong{color:#596044}.admin-area-button[aria-expanded=true]{background:#641f32!important;border-color:#641f32!important}.admin-welcome-mark,.admin-seal{background:#b7a078!important;color:#28291f!important}:focus-visible{outline-color:#b7a078}
+
+/* Homepage Barca Velha e paleta oliva/borgonha/creme */
+.hero{background:linear-gradient(105deg,#343b2c,#596044);min-height:760px;color:#f2ebdd}.hero-photo{display:none}.hero-shade{background:linear-gradient(90deg,#343b2c,#596044)}.hero-inner{grid-template-columns:minmax(0,1.05fr) minmax(340px,.95fr);gap:34px;align-items:center;padding-top:65px;padding-bottom:65px}.hero-copy{max-width:600px}.hero h1{color:#fbf7ef}.hero h1 i{color:#d7c4a0}.hero-copy>p{color:#e6dfd0}.hero-editorial{display:none}.hero-showcase{min-height:590px;position:relative;overflow:hidden;border:1px solid #b7a07877;border-radius:3px;background:radial-gradient(ellipse at 50% 40%,#f8f2e5,#e7dfd0 55%,#d4c9b4);box-shadow:0 30px 80px #141a1038,inset 0 1px 0 #fff}.showcase-topline,.showcase-bottom{position:absolute;left:24px;right:24px;display:flex;justify-content:space-between;z-index:4;color:#596044;font-size:8px;letter-spacing:1.6px;font-weight:700}.showcase-topline{top:21px}.showcase-bottom{bottom:17px}.showcase-glow{position:absolute;width:320px;height:320px;top:70px;left:50%;transform:translateX(-50%);border-radius:50%;background:radial-gradient(circle,#fff,#fff8 35%,transparent 72%);filter:blur(5px)}.showcase-orbit{position:absolute;border:1px solid #59604420;border-radius:50%;left:50%;top:45%;transform:translate(-50%,-50%) rotate(-18deg)}.orbit-one{width:390px;height:470px}.orbit-two{width:310px;height:420px;transform:translate(-50%,-50%) rotate(22deg);border-color:#641f3225}.bottle-stage{position:absolute;inset:40px 0 110px;display:grid;place-items:center;perspective:1000px;z-index:2}.epu-bottle{width:min(72%,330px);height:460px;filter:drop-shadow(22px 25px 20px #29251d45);animation:barcaFloat 6s ease-in-out infinite;transform-style:preserve-3d;will-change:transform}.bottle-shadow{position:absolute;width:170px;height:23px;bottom:13px;left:50%;transform:translateX(-50%);border-radius:50%;background:#30291f45;filter:blur(14px)}@keyframes barcaFloat{0%,100%{transform:translateY(0) rotateY(-12deg) rotateZ(-2deg)}50%{transform:translateY(-13px) rotateY(10deg) rotateZ(1deg)}}.showcase-index{position:absolute;right:21px;top:46%;writing-mode:vertical-rl;transform:translateY(-50%);font-size:8px;letter-spacing:2px;color:#596044;z-index:3}.showcase-index span{color:#641f32;padding:7px 0}.showcase-info{position:absolute;left:24px;right:24px;bottom:43px;display:flex;justify-content:space-between;align-items:center;border-top:1px solid #59604430;padding-top:14px;z-index:4}.showcase-info small{font-size:7px;letter-spacing:1.5px;color:#596044;font-weight:700}.showcase-info h2{font:30px/.95 'DM Serif Display',serif;margin:7px 0 4px;color:#343b2c}.showcase-info h2 span{font-size:20px;color:#641f32}.showcase-info p{font-size:9px;margin:0;color:#596044}.showcase-info>a{width:38px;height:38px;display:grid;place-items:center;border:1px solid #59604455;border-radius:50%;font-size:18px;color:#641f32}.showcase-info>a:hover{background:#641f32;color:#fbf7ef;border-color:#641f32}.hero .primary{background:#b7a078;color:#28291f}.hero .ghost{border-color:#b7a078;color:#f2ebdd}.hero-proof,.hero-bottomline{color:#d9d0bc}@media(max-width:1050px){.hero-inner{grid-template-columns:minmax(0,1fr) minmax(320px,.9fr);gap:26px}.hero-showcase{min-height:550px}}@media(max-width:760px){.hero-inner{grid-template-columns:1fr;padding:55px 19px 58px;gap:32px}.hero-showcase{width:min(100%,450px);justify-self:center;min-height:500px}.epu-bottle{height:385px;width:78%}.hero h1{font-size:clamp(48px,13vw,68px)}.hero-scroll{display:none}}@media(max-width:420px){.hero-showcase{min-height:470px}.epu-bottle{height:345px;width:82%}.showcase-info{left:17px;right:17px}.showcase-topline,.showcase-bottom{left:17px;right:17px}}@media(prefers-reduced-motion:reduce){.epu-bottle{animation:none}}
+
+.origin-nav{display:flex;align-items:center;gap:1rem;padding:.75rem max(4vw,1rem);background:#faf6eb;color:#3a412c;border-bottom:1px solid #ded6c3}
+.origin-nav>b{white-space:nowrap}
+.origin-nav #countryList{display:flex;gap:.5rem;overflow-x:auto;padding:.2rem;min-width:0}
+.origin-nav a{flex:none;padding:.45rem .85rem;border:1px solid #c6bea9;border-radius:2rem;color:inherit;text-decoration:none}
+.origin-nav a:hover,.origin-nav a:focus-visible{background:#444b32;color:#fff}
+.bottle-stage:has(.barca-photo){mix-blend-mode:multiply}
+.bottle-stage .barca-photo{object-fit:contain;mix-blend-mode:multiply;filter:none}
+@media(max-width:650px){.origin-nav{display:block}.origin-nav #countryList{margin-top:.35rem}}
+.admin-mode .origin-nav{display:none}
+.product-art.has-image{position:relative}
+.product-photo-note{position:absolute;bottom:.25rem;right:.4rem;background:#fffffff0;color:#48473e;padding:.1rem .3rem;border-radius:.2rem;font-size:.75rem}
+
+#accountModal.mfa-required .account-modal-card > :not(#accountSigned),
+#accountModal.mfa-required #accountSigned > :not(#accountSettings):not(#logoutBtn),
+#accountModal.mfa-required #accountSettings > :not(#mfaSettings):not(#mfaSettingsToggle):not(#mfaStaffNotice){display:none!important}
+/* Terminal de vendas da equipe */
+#customerReceipt { display: none; }
+@media print {
+  body:has(> #customerReceipt) { background: white; margin: 0; padding: 0; }
+  body:has(> #customerReceipt) > :not(#customerReceipt) { display: none !important; }
+  body > #customerReceipt {
+    display: block; width: min(100%, 72mm); margin: 0 auto; color: black;
+    background: white; font: 10pt/1.35 monospace; overflow-wrap: anywhere;
+  }
+  #customerReceipt h1 { font-size: 15pt; margin: 0; }
+  #customerReceipt h2 { font-size: 11pt; border-top: 1px dashed; padding-top: 2mm; }
+  #customerReceipt h3, #customerReceipt p { font-size: 10pt; margin: 1mm 0; }
+}
+.sale-commands button:disabled { opacity: .55; }
+.sales-mode .admin-wrap { max-width: none; padding: 0; }
+.sales-mode .admin-topbar { padding: 6px 18px; background: var(--forest); }
+.sales-mode .admin-topbar .admin-seal { width: 32px; height: 32px; }
+.sales-mode .sale-desk { display: block; margin: 0; padding: 0; border: 0; background: var(--paper); }
+.sale-console {
+  display: grid; grid-template-columns: minmax(0, 7fr) minmax(225px, 3fr);
+  grid-template-rows: minmax(0, 1fr) auto; height: max(490px, calc(100dvh - 56px));
+  background: var(--forest); color: var(--white);
+}
+.sale-ticket { min-width: 0; padding: 0; display: grid; grid-template-rows: auto auto minmax(0,1fr); }
+.sale-entry {
+  display: grid; grid-template-columns: minmax(120px,2.6fr) minmax(72px,.8fr) minmax(96px,1fr) auto;
+  align-items: end; gap: 6px 12px; padding: 18px 20px 12px; border-bottom: 5px solid var(--gold);
+}
+.sales-mode .sale-entry label { min-width: 0; gap: 4px; color: var(--white); font: 700 11px/1.3 Inter,sans-serif; text-transform: uppercase; }
+.sales-mode .sale-entry input, .sales-mode .sale-entry select, .sales-mode #saleProductSearch {
+  min-width: 0; width: 100%; margin: 0; height: 36px; padding: 5px 9px; color: var(--ink); background: var(--white); border: 0; border-radius: 4px;
+}
+.sale-entry button { height: 36px; padding: 0 14px; background: #d8bf90; color: #262b22; border: 0; border-radius: 4px; font-weight: 700; }
+.sale-entry small { grid-column: 2/-1; align-self: center; color: #e3e1cf; font-size: 11px; }
+.sale-ticket h2 { margin: 0; padding: 7px; color: white; background: var(--wine); text-align: center; font: 700 16px/1.2 Inter,sans-serif; }
+.sales-mode #saleLines { margin: 0; border: 0; border-radius: 0; overflow: auto; background: var(--white); color: var(--ink); }
+.sales-mode #saleLines table { width: 100%; min-width: 610px; margin: 0; border-collapse: collapse; font-size: 12px; }
+#saleLines th { position: sticky; top: 0; padding: 6px; background: #485844; color: white; }
+#saleLines td { padding: 7px 6px; }
+#saleLines tr:has(input:checked) td { background: #eee8d9; }
+.sales-mode #saleLines .sale-line-choice { display: inline-flex; flex-direction: row; align-items: center; gap: 4px; margin: 0; }
+.sales-mode #saleLines input[type=radio] { width: 16px; min-height: 16px; height: 16px; margin: 0; padding: 0; accent-color: var(--forest); }
+#saleLines th, #saleLines td { text-align: left; }
+#saleLines .sale-code { max-width: 8ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#saleLines button { color: var(--wine); background: transparent; border: 0; text-decoration: underline; }
+.sale-summary { min-width: 0; display: flex; flex-direction: column; border-left: 2px solid #15261e; }
+.sale-display { padding: 17px 12px 20px; text-align: center; border-bottom: 1px solid #82907c; }
+.sale-display h2 { margin: 8px 0 16px; color: inherit; font: 700 14px Inter,sans-serif; text-transform: uppercase; }
+.sale-display strong { color: #ebcd91; font: 700 clamp(26px,3.7vw,68px)/1.1 Inter,sans-serif; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+#saleCount { font-size: 12px; }
+.sale-summary #saleTotals { padding: 8px 16px; }
+.sale-summary #saleTotals p { display: flex; justify-content: space-between; color: inherit; font-size: 12px; }
+.sale-brand { display: grid; place-items: center; padding: 16px; margin: auto 0; background: #28291f; }
+.sale-brand .emporio-brand-image { width: min(100%, 212px); }
+.sale-commands { grid-column: 1/-1; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 18px; padding: 8px 16px; border-top: 2px solid var(--gold); background: #243529; }
+.sale-commands button { background: transparent; border: 0; color: white; font-size: 12px; }
+.sale-commands kbd { color: #ebcd91; font-weight: 700; }
+.sales-mode .sale-commands label { margin-left: auto; flex-direction: row; align-items: center; color: white; font-size: 12px; }
+.sales-mode .sale-commands select { width: auto; max-width: 220px; padding: 3px; }
+.sale-desk .sale-checkout, .sales-mode #adminContent > .admin-section { margin: 20px auto; max-width: 1150px; padding: 24px; }
+@media (max-width: 740px) {
+  .sale-console { height: auto; grid-template-columns: minmax(0,1fr); grid-template-rows: auto; }
+  .sale-ticket { grid-template-rows: auto auto minmax(160px,30vh); }
+  .sale-entry { grid-template-columns: repeat(2,minmax(0,1fr)); padding: 12px; }
+  .sale-entry small { grid-column: auto; }
+  .sale-summary { border-left: 0; }
+  .sale-display { padding: 12px; }
+  .sale-display h2 { margin: 4px 0; }
+  .sale-brand { padding: 8px; }
+  .sale-brand .emporio-brand-image { width: min(100%, 168px); }
+  .sales-mode .sale-commands label { margin-left: 0; }
+}
+
+.emporio-brand-image {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+.nav .emporio-brand-link,
+.emporio-brand-login {
+  width: fit-content;
+  padding: 4px 8px;
+  border-radius: 3px;
+}
+.emporio-brand-login { background: #28291f; }
+.nav .emporio-brand-link {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.emporio-brand-link .emporio-brand-image {
+  width: clamp(124px, 17vw, 210px);
+}
+.footer-logo .emporio-brand-image { width: 212px; }
+.emporio-brand-login { margin-bottom: 16px; }
+.emporio-brand-login .emporio-brand-image { width: 162px; }
+.admin-brand {
+  display: grid;
+  gap: 3px;
+  flex-shrink: 0;
+}
+.admin-brand .emporio-brand-image { width: clamp(125px, 16vw, 188px); }
+.admin-brand small { letter-spacing: .11em; }
+.admin-top-actions { justify-content: flex-end; }
+#adminIdentity { overflow-wrap: anywhere; }
+
+.product-art.has-image::before,
+.cart-product-art.has-image::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: url('../images/emporio-milao-logo.svg') center / 76% auto no-repeat;
+  filter: saturate(1.5);
+  opacity: .19;
+  pointer-events: none;
+}
+.cart-product-art.has-image::before { opacity: .12; }
+.promo-form { display:grid; grid-template-columns:minmax(0,2fr) minmax(200px,1fr); gap:24px; }
+.promo-catalog select { min-height:215px; }
+.promo-catalog option, #saleProduct option { padding:6px 8px; }
+.promo-price { display:grid; align-content:start; gap:10px; }
+#promoPreview { display:flex; align-items:center; gap:12px; min-height:82px; }
+#promoPreview img { width:60px; height:82px; object-fit:contain; }
+#promoPreview small { display:block; margin-top:5px; }
+.promo-current { display:grid; gap:8px; padding-left:0; list-style:none; }
+.promo-current li { display:flex; align-items:center; justify-content:space-between; gap:12px; border-bottom:1px solid var(--line); padding:6px 0; }
+.order-chart { display:flex; flex-wrap:wrap; align-items:center; gap:22px; }
+.order-donut { width:136px; height:136px; border-radius:50%; background:#e6dfd1; display:grid; place-items:center; }
+.order-donut strong { display:grid; place-items:center; width:92px; height:92px; border-radius:50%; background:#fbf7ef; color:var(--ink); font-size:24px; }
+.order-chart ul { display:grid; gap:8px; padding:0; margin:0 0 10px; list-style:none; }
+.order-chart li { display:grid; grid-template-columns:10px 1fr auto; align-items:center; gap:9px; }
+.order-chart li i { width:10px; height:10px; border-radius:50%; }
+.sale-session { display:flex; flex-wrap:wrap; gap:8px 20px; align-items:end; margin-bottom:14px; padding:10px 16px; background:#f6f0e5; color:var(--ink); }
+.sale-session label { min-width:min(210px,100%); margin:0; }
+.sale-session p { margin:0 0 8px; }
+.sales-mode .sale-entry #saleProduct { grid-column:1/-1; height:auto; min-height:138px; }
+.sale-checkout [hidden], .sale-checkout[hidden] { display:none; }
+.sale-checkout fieldset { border:0; padding:0; margin:0; min-width:0; }
+.sale-summary .sale-next { width:calc(100% - 32px); margin:8px 16px; }
+@media (max-width: 640px) {
+  .nav { gap: 8px; padding-inline: 12px; }
+  .admin-topbar { gap: 10px; }
+  .admin-top-actions { flex-wrap: wrap; gap: 5px; text-align: right; }
+  .promo-form { grid-template-columns:1fr; gap:10px; }
+}
