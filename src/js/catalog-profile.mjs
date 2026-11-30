@@ -28,8 +28,6 @@ export const SOMMELIER_FOOD = {
 export const PROFILE_FIELDS = 'tipo_vinho,corpo,estilo,harmoniza_com,ocasioes,produto_combina_ids,destaque_motivo,elegivel_kit,categoria_kit,uvas,regiao_vinho,safra,produtor,acidez,taninos,teor_alcoolico,aromas,sabor_resumo,temperatura_servico,potencial_guarda,madeira,amadurecimento,vinificacao,fonte_ficha,perfil_cliente,descricao_curta,descricao_longa,descricao_revisada';
 
 export const profileComplete = wine => Boolean(wine.tipo_vinho && wine.corpo && wine.estilo && wine.harmoniza_com?.length && wine.ocasioes?.length);
-export const totalAvailability = (catalog,id) => Object.values(catalog.stock?.[id] || {}).reduce((n,qty)=>n+Number(qty),0);
-export const eligibleStores = (catalog,ids) => ids.length ? catalog.stores.filter(store=>ids.every(id=>catalog.stock?.[id]?.[store.id]>0)) : [];
 export const money = value => Number(value).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 export const safeHtml = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const hasOffensiveText = value => /\b(puta|puto|merda|caralho|porra|vadia)\b/i.test(value);
@@ -73,19 +71,18 @@ function foodMatch(wine, choice) {
   return reason ? {rank:1, reason} : null;
 }
 
-export function recommendWines(products, catalog, answers) {
+export function recommendWines(products, answers) {
   const ranked = [];
   for(const product of products){
-    if(isAlcoholFreeWine(product)||!profileComplete(product)||!wineInBudget(product.price,answers))continue;
-    const availability=totalAvailability(catalog,product.id);
+    if(product.active!==true||isAlcoholFreeWine(product)||!profileComplete(product)||!wineInBudget(product.price,answers))continue;
     const taste=answers.taste==='surpresa'||product.corpo===answers.taste||product.estilo===answers.taste||(answers.taste==='suave'&&product.estilo==='doce');
-    if(!availability||!taste)continue;
+    if(!taste)continue;
     const pairing=foodMatch(product,answers.food);
     if(!pairing)continue;
-    ranked.push({product,availability,pairing,occasion:product.ocasioes.includes(answers.occasion)});
+    ranked.push({product,pairing,occasion:product.ocasioes.includes(answers.occasion)});
   }
   ranked.sort((a,b)=>b.pairing.rank-a.pairing.rank||Number(b.occasion)-Number(a.occasion)||
-    a.product.price-b.product.price||b.availability-a.availability||a.product.name.localeCompare(b.product.name,'pt-BR'));
+    a.product.price-b.product.price||a.product.name.localeCompare(b.product.name,'pt-BR'));
   return {results:ranked.slice(0,3)};
 }
 

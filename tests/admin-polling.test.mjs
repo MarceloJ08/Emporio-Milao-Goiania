@@ -9,7 +9,7 @@ const polling = app.slice(app.indexOf('function isAdminDashboardOpen()'),app.ind
 const timerState = app.slice(app.indexOf('const adminRefreshInterval'),app.indexOf('let activeAdminArea'));
 const dashboardReads = app.slice(app.indexOf('async function loadAdminDashboard('),app.indexOf(' const stats=summary.data'));
 const orderCards = app.slice(app.indexOf(' const methodLabels=',app.indexOf('async function loadAdminDashboard(')),
-  app.indexOf(' const productOptions=',app.indexOf('async function loadAdminDashboard(')));
+  app.indexOf(' if(background){',app.indexOf('async function loadAdminDashboard(')));
 
 function fixture(withDashboard = false) {
   const events = {};

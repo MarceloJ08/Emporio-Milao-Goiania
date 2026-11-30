@@ -1,18 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {canCompleteGift,giftProducts,openGiftExperience} from '../src/js/gift-experience.mjs';
+import {giftProducts,openGiftExperience} from '../src/js/gift-experience.mjs';
 
-const wine={id:'tinto',categoria_kit:'vinho',elegivel_kit:true,price:100,tipo_vinho:'tinto',name:'Tinto'};
-const box={id:'caixa',categoria_kit:'embalagem',elegivel_kit:true,price:10,name:'Caixa'};
-const stores=[{id:'sul'},{id:'norte'}];
-const catalog={products:[wine,box],stores,stock:{tinto:{sul:3},caixa:{sul:1}}};
+const wine={active:true,id:'tinto',categoria_kit:'vinho',elegivel_kit:true,price:100,tipo_vinho:'tinto',name:'Tinto'};
+const box={active:true,id:'caixa',categoria_kit:'embalagem',elegivel_kit:true,price:10,name:'Caixa'};
+const catalog={products:[wine,box]};
 
-test('exige embalagem na mesma unidade e ignora vinho sem tipo no cadastro',()=>{
+test('aceita produtos publicados sem estoque e exclui vinho incompleto e embalagem desativada',()=>{
  const invalid={...wine,id:'sem-tipo',tipo_vinho:null};
- const split={...catalog,products:[wine,box,invalid],stock:{tinto:{sul:1},caixa:{norte:2},'sem-tipo':{sul:1}}};
+ const split={products:[wine,box,invalid,{...box,id:'oculta',active:false}]};
  assert.deepEqual(giftProducts(split,'vinho'),[wine]);
- assert.equal(canCompleteGift(split,[wine.id],giftProducts(split,'embalagem')),false);
- assert.equal(canCompleteGift(catalog,[wine.id],giftProducts(catalog,'embalagem')),true);
+ assert.deepEqual(giftProducts(split,'embalagem'),[box]);
 });
 
 test('reabre um kit da sacola com a lista de vinhos já inicializada',async()=>{
