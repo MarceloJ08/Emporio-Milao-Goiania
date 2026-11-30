@@ -84,13 +84,21 @@ test('o acesso a vendas pelo perfil usa a sessão da aba e mantém a guarda da R
 });
 
 
-test('recarregar vendas conserva a origem da sessão e uma aba nova continua isolada', () => {
-  const source = app.match(/^const dedicatedSalesSession = .*;$/m)?.[0];
-  assert.ok(source);
-  const dedicated = state => runInNewContext(source + '\ndedicatedSalesSession', {
-    recoveryReturn: false, location: {search:'?vendas=1'}, URLSearchParams, history:{state}
-  });
-  assert.equal(dedicated(null), true);
-  assert.equal(dedicated({salesFromAccount:true}), false);
+test('vendas preserva a sessão da origem e reaproveita o login existente no acesso direto', () => {
+  const start = app.indexOf('function useDedicatedSalesSession(){');
+  assert.notEqual(start, -1);
+  const source = app.slice(start, app.indexOf('if (recoveryReturn) history.replaceState', start));
+  const dedicated = ({state = null, profile = false, sales = false, recoveryReturn = false} = {}) =>
+    runInNewContext(source + '\ndedicatedSalesSession', {
+      recoveryReturn, location: {search:'?vendas=1'}, URLSearchParams, URL, history:{state},
+      authProject:['https://fixture.supabase.co'],
+      localStorage:{getItem:key=>profile && key==='sb-fixture-auth-token' ? 'fixture' : null},
+      sessionStorage:{getItem:key=>sales && ['emporio_sales_tab','emporio-sales-fixture'].includes(key) ? 'fixture' : null}
+    });
+  assert.equal(dedicated(), true);
+  assert.equal(dedicated({profile:true}), false);
+  assert.equal(dedicated({profile:true,sales:true}), true);
+  assert.equal(dedicated({state:{salesFromAccount:true},sales:true}), false);
+  assert.equal(dedicated({recoveryReturn:true}), false);
   assert.match(app, /pushState\(\{sales:true,salesFromAccount:!dedicatedSalesSession\}/);
 });

@@ -125,7 +125,19 @@ let recoveryCallback = readRecoveryReturn(new URL(location.href));
 const recoveryReturn = Boolean(recoveryCallback);
 let recoveryOpen = recoveryReturn;
 let recoveryStarting = recoveryReturn;
-const dedicatedSalesSession = !recoveryReturn && new URLSearchParams(location.search).get('vendas') === '1' && history.state?.salesFromAccount !== true;
+function useDedicatedSalesSession(){
+  if (recoveryReturn || new URLSearchParams(location.search).get('vendas') !== '1'
+    || history.state?.salesFromAccount === true) return false;
+  try {
+    const tabId = sessionStorage.getItem('emporio_sales_tab');
+    if (tabId && sessionStorage.getItem('emporio-sales-'+tabId)) return true;
+    const project = new URL(authProject[0]).hostname.split('.')[0];
+    return !localStorage.getItem('sb-'+project+'-auth-token');
+  } catch {
+    return true;
+  }
+}
+const dedicatedSalesSession = useDedicatedSalesSession();
 if (recoveryReturn) history.replaceState(history.state, '', '/');
 
 function salesAuthStorage(){
