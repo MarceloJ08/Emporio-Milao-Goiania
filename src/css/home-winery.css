@@ -1,0 +1,349 @@
+/* The previous appearance, collections, account dialogs and staff screens keep their own styles. */
+html:not([data-appearance="previous"]) body:not(.admin-mode, .sales-mode):has(.cellar-opening:not([hidden])) {
+  --winery-black: #0d0d0f;
+  --winery-card: #141416;
+  --winery-ivory: #f5f1e8;
+  --winery-muted: #a8a8ad;
+  --winery-gold: #c9a24d;
+  --winery-line: #c9a24d40;
+  --winery-border: #8e7748;
+  --winery-wine: #6b1426;
+  --winery-serif: 'DM Serif Display', Georgia, serif;
+  color: var(--winery-ivory);
+  background: var(--winery-black);
+
+  > .announcement, > .origin-nav, > .benefit-strip {
+    color: var(--winery-ivory);
+    background: var(--winery-black);
+    border-color: var(--winery-line);
+  }
+
+  > header {
+    color: var(--winery-ivory);
+    background: #0d0d0fe6;
+    border-color: var(--winery-line);
+    box-shadow: none;
+  }
+
+  .announcement span, .benefit-strip .benefit-icon, .origin-nav b { color: var(--winery-gold); }
+  .benefit-strip small { color: var(--winery-muted); }
+
+  .nav .links a, .origin-nav a {
+    color: var(--winery-ivory);
+    text-underline-offset: .45em;
+    text-decoration-color: transparent;
+    transition: color 350ms, text-decoration-color 350ms;
+  }
+
+  .nav .links a:hover, .nav .links a:focus-visible, .origin-nav a:hover {
+    color: var(--winery-gold);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+  }
+
+  .origin-nav a, .navright .cartbtn, .navright .iconbtn, .mobile-menu-toggle {
+    color: var(--winery-ivory);
+    background: transparent;
+    border-color: var(--winery-border);
+  }
+
+  .navright .cartbtn { display: inline-flex; align-items: center; gap: .42rem; }
+  .navright .cartbtn:hover { background: var(--winery-wine); }
+  .navright .count { color: var(--winery-black); background: var(--winery-gold); }
+  .winery-bag { width: 1rem; height: 1rem; color: var(--winery-gold); }
+
+  .hero.cellar-opening {
+    color: var(--winery-ivory);
+    background: radial-gradient(ellipse at 50% 65%, #24242660, #0d0d0f 80%),
+      repeating-linear-gradient(90deg, #141416 0 3px, #1a1a1d 5px 12%, #131315 13%);
+    border-bottom: 1px solid var(--winery-line);
+  }
+
+  .cellar-opening::before { content: none; }
+
+  .cellar-opening-inner {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, .55fr);
+    align-content: center;
+    column-gap: 1.5rem;
+    row-gap: .35rem;
+    min-height: clamp(480px, 46vw, 650px);
+    padding: clamp(31px, 5vw, 80px) clamp(22px, 5.5vw, 86px);
+  }
+
+  .cellar-intro { display: contents; }
+  .winery-kicker, .cellar-intro h1, .cellar-intro > p { grid-column: 1; z-index: 1; }
+  .winery-kicker {
+    grid-row: 1;
+    align-self: end;
+    color: var(--winery-gold);
+    font-size: .73rem;
+    font-weight: 500;
+    letter-spacing: .25em;
+    text-transform: uppercase;
+  }
+
+  .cellar-intro h1 {
+    grid-row: 2;
+    align-self: center;
+    margin: .32em 0 .16em;
+    color: var(--winery-ivory);
+    font: 400 clamp(2rem, 3.1vw, 4rem)/1.06 var(--winery-serif);
+    letter-spacing: -.025em;
+  }
+
+  .cellar-intro > p {
+    grid-row: 3;
+    align-self: start;
+    margin: .7rem 0 0;
+    color: var(--winery-muted);
+    font-size: clamp(.87rem, 1.16vw, 1.05rem);
+    line-height: 1.65;
+  }
+
+  .cellar-gallery {
+    position: absolute;
+    z-index: 0;
+    inset: 0;
+    display: block;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .cellar-gallery picture {
+    display: block;
+    position: absolute;
+    inset: 0 12% 0 18%;
+    mask-image: linear-gradient(90deg, transparent, black 28% 73%, transparent);
+  }
+
+  .cellar-gallery picture::after {
+    position: absolute;
+    inset: 0;
+    content: '';
+    background: linear-gradient(90deg, #0d0d0f 0%, #0d0d0f75 16%, transparent 34% 75%, #0d0d0f80 90%);
+  }
+
+  .cellar-gallery .winery-scene { object-fit: cover; object-position: center 67%; }
+
+  .cellar-actions {
+    grid-column: 3;
+    grid-row: 1 / 4;
+    z-index: 1;
+    display: grid;
+    justify-items: stretch;
+    align-self: center;
+    gap: .55rem;
+  }
+
+  .hero.cellar-opening .cellar-actions .btn {
+    justify-content: center;
+    color: var(--winery-ivory);
+    border-color: var(--winery-ivory);
+    background: transparent;
+    font: 500 .7rem/1.4 Inter, sans-serif;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    transition: background-color 350ms, border-color 350ms;
+  }
+
+  .hero.cellar-opening .cellar-actions .btn:hover { background: var(--winery-wine); }
+  .hero.cellar-opening .cellar-actions .ghost { border-color: var(--winery-border); }
+
+  #top > :is(.manifesto, .catalog, .discover, .cellar-curation, .gift-banner, .membership, .hours, .locations-section),
+  > .footer {
+    color: var(--winery-ivory);
+    background: var(--winery-black);
+    border-color: var(--winery-line);
+  }
+
+  #top > :is(.manifesto, .discover, .gift-banner, .hours), > .footer {
+    background: var(--winery-card);
+    border-block-start: 1px solid var(--winery-line);
+  }
+
+  #top :is(.section-top h2, .product h3, .cellar-curation h2, .member-layout h2, .hours h2,
+      .locations-heading h2, .location-card h3, .gift-banner h2, .manifesto-item b),
+  .category b {
+    color: var(--winery-ivory);
+    font-family: var(--winery-serif);
+    font-weight: 400;
+  }
+
+  :is(.section-top p, .product p, .product-meta, .catalog-disclaimer, .member-layout p, .hours-grid p,
+      .locations-heading > p, .location-card p, .manifesto-item small, .gift-banner p, .category small,
+      .footer p, .footer-bottom) { color: var(--winery-muted); }
+
+  #top :is(.eyebrow, .prices .current, .section-top a, .location-card a, .locations-contact a,
+      .location-index, .location-pin, .locations-heading em, .category .symbol),
+  :is(.manifesto-item .num, .footer h3, .footer a) { color: var(--winery-gold); }
+
+  #top :is(.category, .product, .cellar-curation-layout, .member-form, .hours-list, .location-card, .chip,
+      .location-featured, .search, .select, .member-form input) {
+    color: var(--winery-ivory);
+    background: var(--winery-card);
+    border-color: var(--winery-line);
+    box-shadow: none;
+  }
+
+  #top :is(.search, .select, .member-form input, .chip) {
+    border-color: var(--winery-border);
+    color-scheme: dark;
+  }
+
+  #top :is(.search, .member-form input)::placeholder { color: var(--winery-muted); }
+  #top :is(.category:hover, .category.selected, .chip.active, .chip:hover) {
+    color: var(--winery-ivory);
+    background: var(--winery-wine);
+    border-color: var(--winery-gold);
+  }
+
+  #top .category {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    transition: background-color 350ms, border-color 350ms;
+  }
+
+  #top .category[data-cat="Vinhos"], #top .category[data-cat="Vinhos premium"], #top .category[data-cat="Tintos"] {
+    --category-art: url('/src/images/catalogo/solaia-antinori-2021.webp');
+  }
+  #top .category[data-cat="Whiskys"], #top .category[data-cat="Destilados"] {
+    --category-art: url('/src/images/catalogo/cardapio-tamnavulin-single-malt-scotch-whisky-700-ml.webp');
+  }
+  #top .category[data-cat="Espumantes"] {
+    --category-art: url('/src/images/catalogo/espumante-u-by-undurraga-d-o-valle-central-brut.webp');
+  }
+  #top .category[data-cat="Queijos"] {
+    --category-art: url('/src/images/home-queijos.webp');
+  }
+
+  #top .category[data-cat] {
+    &::before {
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      content: '';
+      background: var(--category-art, none) right -1.2rem center / auto 145% no-repeat;
+      opacity: .22;
+      transition: transform 400ms;
+    }
+    &:hover::before { transform: scale(1.1); }
+  }
+
+  #top .product-art {
+    color: var(--winery-gold);
+    background: radial-gradient(ellipse at center, #39332e, #181719 66%, #141416);
+  }
+
+  #top .product-art img { transition: scale 400ms; }
+  #top .product:hover .product-art img { scale: 1.035; }
+
+  #top :is(.add, .product-details, .favorite-button, .feature-button, .member-form button),
+  .footer .footer-whatsapp {
+    color: var(--winery-ivory);
+    background: transparent;
+    border-color: var(--winery-border);
+    transition: background-color 350ms, border-color 350ms;
+  }
+
+  #top :is(.add, .product-details, .favorite-button, .feature-button, .member-form button):hover,
+  #top .favorite-button[aria-pressed="true"], .footer .footer-whatsapp:hover {
+    color: var(--winery-ivory);
+    background: var(--winery-wine);
+    border-color: var(--winery-gold);
+  }
+
+  #top :is(.hours-row, .locations-contact, .manifesto-item), .footer-bottom { border-color: var(--winery-line); }
+  .winery-footer-stores { margin-block: .65rem 0; }
+
+  .sommelier-launch {
+    color: var(--winery-ivory);
+    background: var(--winery-wine);
+    border-color: var(--winery-gold);
+    animation: none;
+    transition: background-color 350ms;
+  }
+  .sommelier-launch:hover { background: #8c1d3a; }
+  > .float {
+    color: var(--winery-ivory);
+    background: var(--winery-black);
+    border: 1px solid var(--winery-border);
+  }
+  > .float:hover { background: var(--winery-wine); }
+
+  > :is(header, .origin-nav, .footer) :focus-visible,
+  > #top > :not(.category-page) :focus-visible,
+  .sommelier-launch:focus-visible {
+    outline: 2px solid var(--winery-gold);
+    outline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .cellar-gallery { animation: winery-reveal 500ms ease-out both; }
+    @supports (animation-timeline: scroll()) {
+      .cellar-gallery picture {
+        animation: winery-drift linear both;
+        animation-timeline: view();
+        animation-range: exit 0% exit 100%;
+      }
+    }
+  }
+
+  @media (max-width: 850px) {
+    .nav .links { background: var(--winery-black); border-color: var(--winery-line); }
+  }
+
+  @media (max-width: 850px) {
+    .cellar-opening-inner { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0 1.25rem 2rem; text-align: center; }
+    .cellar-gallery { position: relative; grid-column: 1; grid-row: 1; height: clamp(230px, 76vw, 460px); margin-inline: -1.25rem; }
+    .cellar-gallery picture { inset: 0; mask-image: linear-gradient(black 78%, transparent); }
+    .cellar-gallery picture::after { content: none; }
+    .cellar-gallery .winery-scene { object-position: center; }
+    .winery-kicker { grid-row: 2; margin-top: .75rem; }
+    .cellar-intro h1 { grid-row: 3; margin: .45rem 0; font-size: clamp(2.25rem, 8vw, 3.7rem); }
+    .cellar-intro > p { grid-row: 4; margin: .45rem auto 1.25rem; }
+    .cellar-actions { grid-column: 1; grid-row: 5; width: 100%; margin: auto; }
+  }
+
+  @media (max-width: 600px) {
+    > .origin-nav { display: flex; gap: .5rem; padding-block: .35rem; }
+    .origin-nav > b { font-size: .69rem; }
+    .origin-nav #countryList { margin: 0; }
+    .origin-nav a { align-content: center; min-height: 34px; padding: .3rem .65rem; font-size: .76rem; }
+    > .benefit-strip { padding-block: .55rem; }
+    .cellar-gallery { height: clamp(216px, 70vw, 420px); }
+
+    > .float, .sommelier-launch {
+      bottom: max(.75rem, env(safe-area-inset-bottom));
+      min-height: 44px;
+      width: calc(50% - 1rem);
+      padding: .5rem;
+      justify-content: center;
+      text-align: center;
+    }
+    > .float { right: .65rem; left: auto; }
+    .sommelier-launch { left: .65rem; right: auto; }
+    > .footer { padding-bottom: 5rem; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { scroll-behavior: auto; }
+    .cellar-gallery, .cellar-gallery picture { animation: none; }
+    #top :is(.category, .product) *, #top .category::before, .cellar-actions .btn { transition: none; }
+  }
+}
+
+.winery-bag { display: none; }
+html:not([data-appearance="previous"]) body:not(.admin-mode, .sales-mode):has(.cellar-opening:not([hidden])) .winery-bag { display: inline-block; }
+.cellar-opening[hidden] { display: none; }
+.winery-footer-stores { display: none; }
+html:not([data-appearance="previous"]) body:not(.admin-mode, .sales-mode):has(.cellar-opening:not([hidden])) .winery-footer-stores { display: block; }
+
+@keyframes winery-reveal { from { opacity: .55; } to { opacity: 1; } }
+@keyframes winery-drift { from { transform: translateY(0); } to { transform: translateY(20px); } }
