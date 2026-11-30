@@ -313,7 +313,7 @@ body{background:#f2ebdd;color:#28291f}.announcement{background:#343b2c;color:#f2
   position: absolute;
   inset: 0;
   border: 0;
-  background: url('/src/images/emporio-milao-nova-suica.webp') center / 76% auto no-repeat;
+  background: url('/src/images/emporio-milao-logo.svg') center / 76% auto no-repeat;
   filter: saturate(1.5);
   opacity: .19;
   pointer-events: none;
