@@ -13,8 +13,24 @@ if (/^\/visual-anterior\/?$/.test(location.pathname)) {
   document.getElementById('cellarTheme').media = 'not all';
 }
 </script>
+<style>.signature-intro{display:none}</style>
+<script src="/src/entrada/intro-boot.js"></script>
+<link rel="stylesheet" href="/src/entrada/signature-entrance.css" data-signature-resource>
+<script defer src="/src/entrada/vendor/gsap-3.13.0.min.js" data-signature-resource></script>
+<script type="module" src="/src/entrada/intro.js" data-signature-resource></script>
 </head>
 <body>
+  <section id="signature-intro" class="signature-intro" aria-label="Introdução do Empório Milão">
+    <div class="intro-stage" aria-hidden="true">
+      <picture class="intro-poster">
+        <source media="(max-aspect-ratio: 4/5)" srcset="/src/entrada/assets/doors-mobile.webp">
+        <img src="/src/entrada/assets/doors-desktop.webp" alt="" fetchpriority="high" data-signature-resource>
+      </picture>
+      <canvas class="intro-film"></canvas>
+    </div>
+    <button class="intro-skip" type="button" data-signature-skip>Pular introdução</button>
+  </section>
+<div id="storefront">
 <div class="announcement" id="announcementBar">EMPÓRIO MILÃO <span>·</span> UMA SELEÇÃO À ALTURA DOS SEUS MOMENTOS</div>
 <header><div class="nav">
 <a class="logo emporio-brand-link" href="#top" aria-label="Empório Milão — início"><img class="emporio-brand-image" src="/src/images/emporio-milao-logo.svg" width="1000" height="314" alt=""></a>
@@ -38,7 +54,7 @@ if (/^\/visual-anterior\/?$/.test(location.pathname)) {
 <section class="hero cellar-opening" aria-labelledby="cellarOpeningTitle">
   <div class="cellar-opening-inner">
     <div class="cellar-intro">
-      <h1 id="cellarOpeningTitle">Uma boa escolha.<br>Um grande momento.</h1>
+      <h1 id="cellarOpeningTitle" tabindex="-1">Uma boa escolha.<br>Um grande momento.</h1>
       <p>Vinhos, destilados, carnes especiais e sabores selecionados para transformar encontros em experiências memoráveis.</p>
       <div class="cellar-actions">
         <a class="btn primary" href="#catalogo">Explore nossa seleção</a>
@@ -92,6 +108,7 @@ if (document.documentElement.dataset.appearance !== 'previous') {
 </main>
 <footer class="footer"><div class="footer-inner"><div class="footer-brand"><div class="footer-logo"><img class="emporio-brand-image" src="/src/images/emporio-milao-logo.svg" width="1000" height="314" alt="Empório Milão"></div><p>Uma experiência completa em vinhos, bebidas e produtos especiais. Boas escolhas começam aqui.</p><a href="https://www.instagram.com/emporiomilaoprimego/" target="_blank" rel="noopener">Instagram @emporiomilaoprimego <svg class="store-icon" aria-hidden="true" focusable="false"><use href="/src/icons.svg#arrow-out"></use></svg></a></div><div><h3>NAVEGUE</h3><p><a href="#catalogo">Nossa seleção</a><br><a href="#origens">Vinhos por origem</a><br><a href="#horarios">Horários</a><br><a href="#unidades">Nossas unidades</a></p></div><div><h3>ATENDIMENTO</h3><p>WhatsApp: (62) 3636-7239<br>Entrega em Goiânia<br>Atendimento online</p><a class="footer-whatsapp" href="https://wa.me/556236367239" target="_blank" rel="noopener">FALE COM A GENTE <svg class="store-icon" aria-hidden="true" focusable="false"><use href="/src/icons.svg#arrow-out"></use></svg></a></div></div><div class="footer-bottom"><span>© Empório Milão Prime · Goiânia, Goiás</span><span>Preços e disponibilidade sujeitos à confirmação pela loja.</span></div></footer>
 <a class="float" href="https://wa.me/556236367239?text=Ol%C3%A1%21%20Vim%20pelo%20site%20do%20Emp%C3%B3rio%20Mil%C3%A3o%20e%20gostaria%20de%20fazer%20um%20pedido." target="_blank">WhatsApp · Fazer pedido</a>
+</div>
 <div class="cart-drawer" id="cartDrawer"><div class="shade" id="closeShade"></div><aside class="drawer"><div class="drawer-head"><div><div class="eyebrow">Empório Milão</div><h2>Sua sacola</h2></div><button class="close" id="closeCart" aria-label="Fechar sacola">×</button></div><div class="cart-progress"><span class="active" id="cartProgressOne">01 · Sacola</span><i></i><span id="cartProgressTwo">02 · Recebimento e pagamento</span></div><section class="cart-step" id="cartReviewStep"><div class="cart-items"><div id="cartItems"></div><section class="cart-favorites" aria-labelledby="cartFavoritesTitle"><h3 id="cartFavoritesTitle" tabindex="-1">Favoritos</h3><div id="cartFavoritesList"></div></section></div><div class="cart-total"><div class="total-row"><span>Subtotal dos produtos</span><span id="cartTotal">R$ 0,00</span></div><div class="checkout-form cart-fulfillment">
 <label for="orderMethod">Como quer receber?</label>
 <select id="orderMethod"><option value="delivery">Entrega</option><option value="pickup">Retirada a combinar pelo WhatsApp</option></select>
