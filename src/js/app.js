@@ -907,7 +907,7 @@ async function finishLogin() {
   window.scrollTo({ top: 0, behavior: 'smooth' });
   const params = new URLSearchParams(location.search);
   if (params.get('vendas') === '1') await openSalesPanel(true);
-  else if (params.get('admin') === '1' && isAdmin) await openAdminPanel(true);
+  else if (params.get('admin') === '1') await openAdminPanel(true);
 }
 
 const requestReset = document.getElementById('forgotPasswordForm');
@@ -1127,17 +1127,54 @@ function closeAdminPage(){
  document.body.classList.remove('admin-mode','sales-mode');document.getElementById('adminPage').hidden=true;document.getElementById('adminRefresh').style.display='';const salesTitle=document.querySelector('.admin-title-row h1'),salesSubtitle=document.querySelector('.admin-title-row p');if(salesTitle)salesTitle.textContent='Painel administrativo';if(salesSubtitle)salesSubtitle.textContent='Visão financeira, pedidos e pagamentos.';
  const p=new URLSearchParams(location.search);p.delete('admin');p.delete('vendas');history.pushState({},'',location.pathname+(p.toString()?'?'+p.toString():'')+location.hash);
 }
-async function openAdminPanel(fromRoute=false){
- if(recoveryOpen)return;
- const session = await refreshAuth();
- if(mfaChallenge.isOpen() || mfaEnrollmentUserId)return;
- if(!session?.user){toast('Entre com a conta administrativa para continuar.');document.getElementById('accountModal').classList.add('open');return;}
- const {data:allowed,error}=await supa.rpc('is_admin');isAdmin=!error&&allowed===true;
- if(!isAdmin){toast(error?'Não foi possível validar o acesso.':'Esta conta não possui permissão administrativa.');return;}
+let adminPanelOpening;
+
+function openAdminPanel(fromRoute = false, verifiedSession) {
+ if (recoveryOpen || isAdminDashboardOpen()) return;
+ if (!fromRoute && new URLSearchParams(location.search).get('admin') !== '1') {
+   const params = new URLSearchParams(location.search);
+   params.delete('vendas');
+   params.set('admin', '1');
+   history.pushState({admin:true}, '', location.pathname + '?' + params + location.hash);
+ }
+ if (!adminPanelOpening) {
+   adminPanelOpening = showAdminPanel(verifiedSession).catch(() => {
+     toast('Não foi possível abrir o painel administrativo. Verifique a conexão e tente novamente.');
+   }).finally(() => {
+     adminPanelOpening = null;
+   });
+ }
+ return adminPanelOpening;
+}
+
+async function showAdminPanel(verifiedSession) {
+ const session = verifiedSession === undefined ? await refreshAuth() : verifiedSession;
+ if (recoveryOpen || new URLSearchParams(location.search).get('admin') !== '1') return;
+ if (mfaChallenge.isOpen() || mfaEnrollmentUserId) return;
+ if (!session?.user) {
+   document.getElementById('accountModal').classList.add('open');
+   toast('Entre com a conta administrativa para continuar.');
+   return;
+ }
+ const {data:allowed,error} = await supa.rpc('is_admin');
+ if (recoveryOpen || mfaChallenge.isOpen() || mfaEnrollmentUserId || currentUser?.id !== session.user.id
+   || new URLSearchParams(location.search).get('admin') !== '1') return;
+ if (error || allowed !== true) {
+   toast(error ? 'Não foi possível validar o acesso.' : 'Esta conta não possui permissão administrativa.');
+   return;
+ }
+ isAdmin = true;
+ stopAdminRefresh();
  document.getElementById('accountModal').classList.remove('open');
- document.body.classList.add('admin-mode');document.getElementById('adminPage').hidden=false;
- if(!fromRoute){const p=new URLSearchParams(location.search);p.delete('vendas');p.set('admin','1');history.pushState({admin:true},'',location.pathname+'?'+p.toString());}
- document.getElementById('adminIdentity').textContent=session.user.email||'Administrador';await loadAdminDashboard();
+ document.body.classList.remove('sales-mode');
+ document.body.classList.add('admin-mode');
+ document.getElementById('adminPage').hidden = false;
+ document.getElementById('adminRefresh').style.display = '';
+ document.querySelector('.admin-title-row h1').textContent = 'Painel administrativo';
+ document.querySelector('.admin-title-row p').textContent = 'Visão financeira, pedidos e pagamentos.';
+ document.getElementById('adminIdentity').textContent = session.user.email || 'Administrador';
+ window.scrollTo({top: 0, behavior: 'instant'});
+ await loadAdminDashboard();
 }
 
 let salesPanelOpening;
@@ -1929,7 +1966,7 @@ async function initSupabase(){
   if (mfaChallenge.isOpen() || mfaEnrollmentUserId) return;
   signupConfirmation.initial();
   if(new URLSearchParams(location.search).get('vendas')==='1'){await openSalesPanel(true, session);return;}
-  if(new URLSearchParams(location.search).get('admin')==='1') await openAdminPanel(true);
+  if(new URLSearchParams(location.search).get('admin')==='1') await openAdminPanel(true, session);
 }
 
 
