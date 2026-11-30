@@ -1,5 +1,5 @@
 
-import {GIFT_OCCASION,CARD_STYLE,KIT_CATEGORY,money,safeHtml as h,hasOffensiveText,eligibleStores,totalAvailability} from './catalog-profile.mjs';
+import {GIFT_OCCASION,CARD_STYLE,KIT_CATEGORY,money,safeHtml as h,hasOffensiveText} from './catalog-profile.mjs';
 
 const themes={natal:'#7a2937',namorados:'#8e4055',aniversario:'#94662c',agradecimento:'#455e56',corporativo:'#32483d',outra:'#20372d'};
 const messageByOccasion={
@@ -17,13 +17,13 @@ const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo',ye
 const asArray=value=>Array.isArray(value)?value:[];
 const showDate=value=>String(value||'').split('-').reverse().join('/');
 
-export function giftProducts(catalog, category){
-  return catalog.products.filter(product=>product.elegivel_kit&&product.categoria_kit===category&&
-    product.price>0&&(category!=='vinho'||product.tipo_vinho)&&totalAvailability(catalog,product.id)>0);
+function isGiftProduct(product){
+  return product?.active===true&&product.elegivel_kit&&Object.hasOwn(KIT_CATEGORY,product.categoria_kit)&&
+    product.price>0&&(product.categoria_kit!=='vinho'||Boolean(product.tipo_vinho));
 }
 
-export function canCompleteGift(catalog, selected, packages){
-  return packages.some(product=>eligibleStores(catalog,[...selected,product.id]).length>0);
+export function giftProducts(catalog, category){
+  return catalog.products.filter(product=>isGiftProduct(product)&&product.categoria_kit===category);
 }
 
 export function giftCardCanvas(card){
@@ -57,14 +57,14 @@ export async function openGiftExperience(api,existing=null){
   const {dialog,panel}=modal('Monte seu Kit Presente','gift-dialog');
   let catalog,presets,settings,byId,packages;
   let step=0,filter='',quote=null,loading=false;
-  const state={occasion:'',wine:'',sides:[],extra:'',package:'',style:'classico',message:'',from:'',to:'',method:'delivery',address:'',date:'',store_id:'',preset:''};
+  const state={occasion:'',wine:'',sides:[],extra:'',package:'',style:'classico',message:'',from:'',to:'',method:'delivery',address:'',date:'',preset:''};
   const setupCatalog=async()=>{
     catalog=await getData();
     byId=new Map(catalog.products.map(p=>[p.id,p]));
     packages=giftProducts(catalog,'embalagem');
   };
   async function start(){
-    panel.innerHTML='<p role="status">Consultando os itens e as unidades…</p>';
+    panel.innerHTML='<p role="status">Consultando os itens do catálogo…</p>';
     try{
       const [offers,config]=await Promise.all([
         client.supa.from('gift_kit_presets').select('id,name,product_ids,price').eq('active',true).order('price'),
@@ -76,10 +76,12 @@ export async function openGiftExperience(api,existing=null){
       if(!dialog.open)return;
       if(existing){
         const stored=existing.quote||existing;
-        for(const key of ['occasion','style','message','from','to','method','address','date','store_id','preset']){
+        for(const key of ['occasion','style','message','from','to','method','address','date','preset']){
           if(stored[key]!=null)state[key]=stored[key];
         }
-        loadProductIds(asArray(stored.ids));
+        const storedIds=asArray(stored.ids);
+        loadProductIds(storedIds);
+        if(idsOf(state).length!==storedIds.length)state.preset='';
         step=1;
       }
       render();
@@ -90,7 +92,7 @@ export async function openGiftExperience(api,existing=null){
     }
   }
   function loadProductIds(ids){
-    const products=ids.map(id=>byId.get(id)).filter(Boolean);
+    const products=ids.map(id=>byId.get(id)).filter(isGiftProduct);
     state.wine=products.find(p=>p.categoria_kit==='vinho')?.id||'';
     state.sides=products.filter(p=>['queijo','petisco'].includes(p.categoria_kit)).map(p=>p.id);
     state.extra=products.find(p=>['acessorio','doce'].includes(p.categoria_kit))?.id||'';
@@ -109,23 +111,16 @@ export async function openGiftExperience(api,existing=null){
       if(step===3)state.extra=state.extra===value?'':value;
       if(step===4)state.package=value;
       if(before!==JSON.stringify(idsOf(state).sort()))state.preset='';
-      state.store_id='';
     }
     quote=null;render();
   }
   const categoryAtStep={1:['vinho'],2:['queijo','petisco'],3:['acessorio','doce'],4:['embalagem']};
   function candidates(){
-    const chosen=idsOf(state).filter(id=>!categoryAtStep[step].includes(byId.get(id)?.categoria_kit));
     const available=categoryAtStep[step].flatMap(category=>giftProducts(catalog,category));
     const max=Number(filter)||Infinity;
     const pair=byId.get(state.wine)?.produto_combina_ids||[];
-    return available.filter(p=>{
-      if(step===1&&p.price>max)return false;
-      const keptSides=step===2&&!state.sides.includes(p.id)?state.sides.slice(-1):[];
-      const selected=[...chosen,...keptSides,p.id];
-      return step===4?eligibleStores(catalog,selected).length>0:
-        canCompleteGift(catalog,selected.filter(id=>id!==state.package),packages);
-    }).sort((a,b)=>{
+    if(step===1&&!packages.length)return [];
+    return available.filter(p=>step!==1||p.price<=max).sort((a,b)=>{
       const weight=p=>step===1?Number(p.ocasioes?.includes(occasionKey[state.occasion])):Number(pair.includes(p.id));
       return weight(b)-weight(a)||a.price-b.price;
     });
@@ -137,9 +132,9 @@ export async function openGiftExperience(api,existing=null){
       if(step===1&&filter)return `<p class="feature-note">Nenhum vinho para kit disponível com esse limite.</p>${action('data-gift-action','clear-filter','Mostrar todos os preços')}`;
       const occasion=GIFT_OCCASION[state.occasion];
       const message=occasion?'Olá! Gostaria de consultar um kit presente para a ocasião '+occasion+'.':'Olá! Gostaria de consultar as opções de kit presente.';
-      const note=step===1?'A montagem online está indisponível. O vinho e a embalagem precisam estar disponíveis na mesma unidade.':'Nenhuma embalagem está disponível na mesma unidade dos itens selecionados.';
+      const note=step===1?'A montagem online precisa de um vinho e uma embalagem publicados no catálogo.':'Nenhuma embalagem está publicada no catálogo.';
       return `<p class="feature-note">${h(note)}</p><div class="feature-actions">
-        ${action('data-gift-action','refresh-options','Atualizar disponibilidade')}
+        ${action('data-gift-action','refresh-catalog','Atualizar catálogo')}
         <a class="feature-button feature-primary" href="${h(client.waLink(message))}" target="_blank" rel="noopener">Consultar kits no WhatsApp</a>
       </div>`;
     }
@@ -164,13 +159,12 @@ export async function openGiftExperience(api,existing=null){
       <label>Mensagem do cartão<textarea data-gift-field="message" maxlength="200" rows="4">${h(state.message)}</textarea></label>
       ${action('data-gift-action','suggest','Sugerir mensagem')}<div id="giftSuggestions"></div><div class="gift-card-preview"></div>${action('data-gift-action','download','Baixar prévia do cartão')}</div>`;
     if(step===6){
-      const stores=eligibleStores(catalog,idsOf(state));
-      return `<label>Como prefere receber?<select data-gift-field="method"><option value="delivery" ${state.method==='delivery'?'selected':''}>Entregar para o presente</option><option value="pickup" ${state.method==='pickup'?'selected':''}>Retirar na loja</option></select></label>
-      ${state.method==='pickup'?`<label>Unidade com todos os itens<select data-gift-field="store_id"><option value="">Selecione</option>${stores.map(s=>`<option value="${h(s.id)}" ${state.store_id===s.id?'selected':''}>${h(s.name)}</option>`).join('')}</select></label>`:
+      return `<label>Como prefere receber?<select data-gift-field="method"><option value="delivery" ${state.method==='delivery'?'selected':''}>Entregar para o presente</option><option value="pickup" ${state.method==='pickup'?'selected':''}>Retirada</option></select></label>
+      ${state.method==='pickup'?'<p>Retirada a combinar pelo WhatsApp.</p>':
       `<label>Endereço de entrega<textarea data-gift-field="address" maxlength="300" rows="3">${h(state.address)}</textarea></label><label>Data desejada<input type="date" data-gift-field="date" min="${today()}" value="${h(state.date)}"></label><p>A loja confirma a data e eventuais taxas pelo WhatsApp.</p>`}`;
     }
     return `<div class="gift-assembly">${idsOf(state).map(id=>productImage(byId.get(id))).join('')}</div><ul>${idsOf(state).map(id=>`<li>${h(byId.get(id)?.name)} · ${money(byId.get(id)?.price)}</li>`).join('')}</ul>
-      <p>${state.method==='pickup'?'Retirada em '+h(quote?.store_name||''):h(state.address)+' · '+h(showDate(state.date))}</p><div class="gift-card-preview"></div>`;
+      <p>${state.method==='pickup'?'Retirada a combinar pelo WhatsApp':h(state.address)+' · '+h(showDate(state.date))}</p><div class="gift-card-preview"></div>`;
   }
   function render(){
     if(!dialog.open)return;
@@ -186,17 +180,17 @@ export async function openGiftExperience(api,existing=null){
     panel.querySelectorAll('[data-gift-product]').forEach(b=>b.onclick=()=>choose(b.dataset.giftProduct));
     panel.querySelectorAll('[data-gift-preset]').forEach(button=>button.onclick=()=>{
       const p=presets.find(x=>x.id===button.dataset.giftPreset);
-      if(!eligibleStores(catalog,p.product_ids).length){showError('Este kit pronto está indisponível. Você pode montar um kit com os itens disponíveis.');return;}
+      if(!p?.product_ids?.length||!p.product_ids.every(id=>isGiftProduct(byId.get(id)))){showError('Este kit pronto está indisponível. Você pode montar um kit com os itens disponíveis.');return;}
       loadProductIds(p.product_ids);
       state.preset=p.id;
       if(!state.occasion)state.occasion='outra';
-      state.store_id='';step=5;render();
+      step=5;render();
     });
     panel.querySelector('#giftPriceFilter')?.addEventListener('change',event=>{filter=event.target.value;render();});
     panel.querySelectorAll('[data-gift-field]').forEach(el=>el.oninput=()=>{
       const field=el.dataset.giftField;
       state[field]=el.value;
-      if(field==='method'){state.store_id='';render();}else cardPreview();
+      if(field==='method')render();else cardPreview();
     });
     panel.querySelectorAll('[data-gift-action]').forEach(b=>b.onclick=()=>handle(b.dataset.giftAction));
     panel.querySelector('h3').focus({preventScroll:true});
@@ -211,12 +205,12 @@ export async function openGiftExperience(api,existing=null){
   async function handle(command){
     if(loading)return;
     if(command==='clear-filter'){filter='';render();return;}
-    if(command==='refresh-options'){
+    if(command==='refresh-catalog'){
       loading=true;
-      const button=panel.querySelector('[data-gift-action="refresh-options"]');
+      const button=panel.querySelector('[data-gift-action="refresh-catalog"]');
       if(button)button.disabled=true;
       try{await setupCatalog();render();}
-      catch{showError('Não foi possível atualizar a disponibilidade. Tente novamente.');if(button)button.disabled=false;}
+      catch{showError('Não foi possível atualizar o catálogo. Tente novamente.');if(button)button.disabled=false;}
       finally{loading=false;}
       return;
     }
@@ -238,37 +232,31 @@ export async function openGiftExperience(api,existing=null){
     if(step===4&&!state.package){showError('Escolha uma embalagem.');return;}
     if(step===5&&hasOffensiveText([state.message,state.from,state.to].join(' '))){showError('Revise o texto do cartão.');return;}
     if(step<6){step++;render();return;}
-    if(state.method==='pickup'&&!state.store_id){showError('Selecione a unidade para retirada.');return;}
     try{
       loading=true;
       panel.querySelector('.gift-total').setAttribute('aria-busy','true');
       const verified=await freshQuote();
       if(!dialog.open)return;
       if(step===6){quote=verified;step=7;render();return;}
-      if(verified.price!==quote?.price||verified.store_id!==quote?.store_id){
-        quote=verified;render();showError('O preço ou a unidade mudou. Confira o resumo atualizado.');return;
+      if(verified.price!==quote?.price){
+        quote=verified;render();showError('O preço mudou. Confira o resumo atualizado.');return;
       }
       client.saveGiftKit({id:existing?.id||crypto.randomUUID(),quote:verified});
       dialog.close();client.openCart();
     } catch(error){
       if(!dialog.open)return;
-      if(/esgotou|indispon|unidade tem|unidade que tenha|revise os itens/i.test(error.message)){
+      if(/indispon|revise os itens/i.test(error.message)){
         try{
           await setupCatalog();
-          if(catalog&&idsOf(state).length&&!eligibleStores(catalog,idsOf(state)).length){
-            const existingIds=idsOf(state);
-            const removal=existingIds.find(id=>totalAvailability(catalog,id)===0)||
-              existingIds.find(id=>eligibleStores(catalog,existingIds.filter(other=>other!==id)).length);
-            const category=byId.get(removal)?.categoria_kit||(removal===state.wine?'vinho':removal===state.package?'embalagem':state.sides.includes(removal)?'queijo':'acessorio');
-            if(removal){loadProductIds(existingIds.filter(id=>id!==removal));state.preset='';state.store_id='';step=Number(Object.keys(categoryAtStep).find(key=>categoryAtStep[key].includes(category)))||1;}
-            else{step=1;state.store_id='';}
+          const existingIds=idsOf(state);
+          const removed=existingIds.find(id=>!isGiftProduct(byId.get(id)));
+          if(removed){
+            const category=removed===state.wine?'vinho':removed===state.package?'embalagem':state.sides.includes(removed)?'queijo':'acessorio';
+            loadProductIds(existingIds);
+            state.preset='';quote=null;
+            step=Number(Object.keys(categoryAtStep).find(key=>categoryAtStep[key].includes(category)))||1;
             render();
-            showError('As opções do kit mudaram. Confira os itens e a unidade selecionada.');
-            return;
-          }
-          if(state.method==='pickup'&&!eligibleStores(catalog,idsOf(state)).some(store=>store.id===state.store_id)){
-            state.store_id='';quote=null;step=6;render();
-            showError('A unidade selecionada ficou indisponível. Escolha outra unidade.');
+            showError('O catálogo mudou. Escolha um substituto entre os itens publicados.');
             return;
           }
         }catch{}

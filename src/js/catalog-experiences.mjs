@@ -1,5 +1,5 @@
 
-import {BODY,STYLE,TYPE,INTENSITY,FOOD,OCCASION,KIT_CATEGORY,GIFT_OCCASION,CARD_STYLE,BUDGET,TASTE,PROFILE_FIELDS,SOMMELIER_FOOD,eligibleStores,totalAvailability,recommendWines,wineInBudget,parseWineBudget,wineReason,wineOverview,money,safeHtml as h,hasOffensiveText} from './catalog-profile.mjs';
+import {BODY,STYLE,TYPE,INTENSITY,FOOD,OCCASION,KIT_CATEGORY,GIFT_OCCASION,CARD_STYLE,BUDGET,TASTE,PROFILE_FIELDS,SOMMELIER_FOOD,recommendWines,wineInBudget,parseWineBudget,wineReason,wineOverview,money,safeHtml as h,hasOffensiveText} from './catalog-profile.mjs';
 import {catalogWineType} from './catalog-collections.mjs';
 import { winePairings, wineRegion, wineVintage, wineVolume } from './catalog-shopping.mjs';
 
@@ -8,7 +8,7 @@ let pageDialog;
 const labels = {occasion:'Ocasião', food:'Comida', budget:'Orçamento', taste:'Gosto'};
 const giftThemes={natal:'#7a2937',namorados:'#8e4055',aniversario:'#94662c',agradecimento:'#455e56',corporativo:'#32483d',outra:'#20372d'};
 const gifts={natal:'Que seu Natal seja feliz e cheio de bons momentos.',namorados:'Que a gente celebre muitos momentos assim juntos.',aniversario:'Feliz aniversário! Que seu novo ano traga bons encontros.',agradecimento:'Obrigado pela atenção e pelo carinho.',corporativo:'Com apreço e agradecimento pela parceria.',outra:'Espero que este presente faça parte de um bom momento.'};
-const dataColumns='id,name,category,country,price,compare_at_price,promotion_price,promotion_day,description,image_url,image_alt,'+PROFILE_FIELDS;
+const dataColumns='id,active,name,category,country,price,compare_at_price,promotion_price,promotion_day,description,image_url,image_alt,'+PROFILE_FIELDS;
 
 export function configureFeatures(options) { client=options; }
 export async function openGiftKit(existing=null) {
@@ -17,12 +17,9 @@ export async function openGiftKit(existing=null) {
 }
 
 async function getData() {
-  const [data,availability]=await Promise.all([
-    client.supa.from('products').select(dataColumns).eq('active',true).order('name'),
-    client.supa.rpc('catalog_profile_availability'),
-  ]);
-  if(data.error||availability.error)throw Error('Não foi possível consultar o catálogo e as unidades.');
-  return {products:(data.data||[]).map(p=>({...p,price:client.catalogPrice(p)})),...availability.data};
+  const {data,error}=await client.supa.from('products').select(dataColumns).eq('active',true).order('name');
+  if(error)throw Error('Não foi possível consultar o catálogo.');
+  return {products:(data||[]).map(p=>({...p,price:client.catalogPrice(p)}))};
 }
 
 function modal(title, panelClass='') {
@@ -92,27 +89,27 @@ export function openSommelier() {
   }
   async function showResults(){
     const request=++turn;
-    panel.innerHTML='<p role="status">Consultando as fichas e as unidades…</p>';
+    panel.innerHTML='<p role="status">Consultando as fichas do catálogo…</p>';
     try {
       const data=await getData();
       if(!dialog.open||request!==turn)return;
-      const selection=recommendWines(data.products,data,answers);
+      const selection=recommendWines(data.products,answers);
       results=selection.results;
       sessionId=crypto.randomUUID();
       const recommended=results.map(({product})=>product.id);
       const loggedAnswers=analyticsAnswers(answers);
       log=recommended.length ? client.supa.rpc('record_sommelier_session',{p_id:sessionId,p_answers:loggedAnswers,p_recommended:recommended}).then(()=>{},()=>{}) : Promise.resolve();
       const mainWine=results[0]?.product;
-      const companion=mainWine?.produto_combina_ids?.map(id=>data.products.find(p=>p.id===id)).find(p=>p&&/queijo|carne/i.test(p.category+' '+p.name)&&totalAvailability(data,p.id)>0&&wineInBudget(mainWine.price+p.price,answers));
+      const companion=mainWine?.produto_combina_ids?.map(id=>data.products.find(p=>p.id===id)).find(p=>p&&/queijo|carne/i.test(p.category+' '+p.name)&&wineInBudget(mainWine.price+p.price,answers));
       panel.innerHTML=`<h3 tabindex="-1">Nossa seleção para você</h3>
        <p>${h(answerLabel('food',answers.food))} · ${h(budgetLabel(answers))}</p>
-       ${results.length?'<div class="feature-wines">'+results.map(({product,availability,...hit},index)=>`<article class="feature-wine-card">${productImage(product)}<small>${['Indicação da casa','Outra opção','Seleção especial'][index]}</small><h4>${h(product.name)}</h4>
+       ${results.length?'<div class="feature-wines">'+results.map(({product,...hit},index)=>`<article class="feature-wine-card">${productImage(product)}<small>${['Indicação da casa','Outra opção','Seleção especial'][index]}</small><h4>${h(product.name)}</h4>
          <p>${h([product.country,product.regiao_vinho].filter(Boolean).join(' · '))}</p>
-         <b>${money(product.price)}</b> ${availability<=3?'<span class="feature-note">Últimas unidades</span>':''}
+         <b>${money(product.price)}</b>
          ${wineOverview(product)?`<p>${h(wineOverview(product))}</p>`:''}
          ${product.madeira?`<p><strong>Tempo em madeira</strong> · ${h(product.madeira)}</p>`:product.amadurecimento?`<p><strong>Amadurecimento</strong> · ${h(product.amadurecimento)}</p>`:''}
          <p><strong>Por que indicamos</strong> · ${h(wineReason({product,...hit},answers))}</p>
-         <div class="feature-actions">${action('data-chosen',product.id,'Adicionar à sacola',true)}${action('data-wine',product.id,'Ver detalhes')}${client.favoriteButton(product)}</div></article>`).join('')+'</div>':'<p>Nenhum vinho publicado combina com a seleção dentro do orçamento informado. Você pode ajustar suas escolhas ou falar com a equipe.</p>'}
+         <div class="feature-actions">${action('data-chosen',product.id,'Adicionar à sacola',true)}${action('data-wine',product.id,'Ver detalhes')}${client.favoriteButton(product)}</div></article>`).join('')+'</div>':'<p>Nenhum vinho do catálogo combina com a seleção dentro do orçamento informado. Você pode ajustar suas escolhas ou falar com a equipe.</p>'}
        ${companion?`<aside class="feature-companion"><b>Quer completar?</b> <span>${h(companion.name)} · ${money(companion.price)}</span> ${action('data-companion',companion.id,'Adicionar à sacola')}</aside>`:''}
        ${results.length?`<form class="feature-question"><label>Uma dúvida sobre a ficha<select name="wine">${results.map(({product})=>`<option value="${h(product.id)}">${h(product.name)}</option>`).join('')}</select></label>
        <label>Pergunta<input name="question" maxlength="150" required placeholder="Ex.: esse vinho é seco?"></label><button class="feature-button" type="submit">Consultar ficha</button><p role="status" class="feature-answer"></p></form>`:''}
@@ -120,9 +117,8 @@ export function openSommelier() {
       panel.querySelector('h3').focus();
       panel.querySelectorAll('[data-chosen]').forEach(btn=>btn.onclick=async()=>{
         const id=btn.dataset.chosen;
-        const [{data:fresh,error},current]=await Promise.all([client.supa.rpc('catalog_profile_availability'),loadWine(id)]);
+        const current=await loadWine(id);
         if(!dialog.open)return;
-        if(error||totalAvailability(fresh||{},id)<1){client.toast('Este vinho está indisponível. Estamos atualizando as opções.');return showResults();}
         const quoted=results.find(({product})=>product.id===id)?.product.price;
         if(!current||client.catalogPrice(current)!==quoted){client.toast('O catálogo mudou. Estamos atualizando preços e opções.');return showResults();}
         void log.then(()=>client.supa.rpc('record_sommelier_session',{p_id:sessionId,p_answers:loggedAnswers,p_recommended:recommended,p_selected:id}));
@@ -130,9 +126,9 @@ export function openSommelier() {
       });
       panel.querySelectorAll('[data-wine]').forEach(btn=>btn.onclick=()=>openWineDetails(btn.dataset.wine,showResults));
       panel.querySelector('[data-companion]')?.addEventListener('click',async()=>{
-        const {data:fresh,error}=await client.supa.rpc('catalog_profile_availability');
+        const current=await loadWine(companion.id);
         if(!dialog.open)return;
-        if(error||totalAvailability(fresh||{},companion.id)<1){client.toast('O acompanhamento ficou indisponível.');return showResults();}
+        if(!current||client.catalogPrice(current)!==companion.price){client.toast('O catálogo mudou. Estamos atualizando preços e opções.');return showResults();}
         addToBag(dialog,companion.id);
       });
       panel.querySelector('.feature-question')?.addEventListener('submit',event=>{

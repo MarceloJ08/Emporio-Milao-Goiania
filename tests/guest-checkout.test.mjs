@@ -21,7 +21,7 @@ function checkout({user=null,method='pickup',kits=[],items={wine:2}}={}){
     document:{getElementById:field},window:{open:()=>popup,location:{}},
     currentUser:user,currentProfile:user?{full_name:'Pessoa Cadastrada'}:null,
     cart:items,giftKits:kits,products:[{id:'wine',name:'Vinho Teste',price:40}],
-    orderMethod:{value:method},orderStore:{value:'Nova Suíça'},orderAddress:{value:'Rua de Teste, 20'},
+    orderMethod:{value:method},pickupInstructions:'Retirada combinada com a loja',validOrderItemQuantity:n=>Number.isInteger(n)&&n>=1&&n<=99,orderAddress:{value:'Rua de Teste, 20'},
     paymentMethod:{value:'pix'},paymentLabels:{pix:'Pix'},GIFT_OCCASION:{outra:'Presente'},
     loadProducts:async()=>true,showCartStep:step=>calls.push(['step',step]),
     waLink:msg=>'https://wa.me/556236367239?text='+encodeURIComponent(msg),brl:String,
@@ -42,7 +42,7 @@ test('visitor opens WhatsApp with a pickup order and never writes to the databas
   await field('checkout').onclick();
   const text=new URL(popup.location).searchParams.get('text');
   assert.match(text,/Pessoa de Teste/);
-  assert.match(text,/Unidade: Nova Suíça/);
+  assert.match(text,/Retirada combinada com a loja/);
   assert.match(text,/2x Vinho Teste/);
   assert.doesNotMatch(text,/Pedido: undefined/);
   assert.deepEqual(calls,[['step',2]]);
