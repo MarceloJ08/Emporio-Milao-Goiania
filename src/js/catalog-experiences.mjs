@@ -21,7 +21,7 @@ async function getData() {
     client.supa.from('products').select(dataColumns).eq('active',true).order('name'),
     client.supa.rpc('catalog_profile_availability'),
   ]);
-  if(data.error||availability.error)throw Error('Não foi possível consultar o catálogo e o estoque.');
+  if(data.error||availability.error)throw Error('Não foi possível consultar o catálogo e as unidades.');
   return {products:(data.data||[]).map(p=>({...p,price:client.catalogPrice(p)})),...availability.data};
 }
 
@@ -92,7 +92,7 @@ export function openSommelier() {
   }
   async function showResults(){
     const request=++turn;
-    panel.innerHTML='<p role="status">Consultando as fichas e o estoque das unidades…</p>';
+    panel.innerHTML='<p role="status">Consultando as fichas e as unidades…</p>';
     try {
       const data=await getData();
       if(!dialog.open||request!==turn)return;
@@ -112,7 +112,7 @@ export function openSommelier() {
          ${wineOverview(product)?`<p>${h(wineOverview(product))}</p>`:''}
          ${product.madeira?`<p><strong>Tempo em madeira</strong> · ${h(product.madeira)}</p>`:product.amadurecimento?`<p><strong>Amadurecimento</strong> · ${h(product.amadurecimento)}</p>`:''}
          <p><strong>Por que indicamos</strong> · ${h(wineReason({product,...hit},answers))}</p>
-         <div class="feature-actions">${action('data-chosen',product.id,'Adicionar à sacola',true)}${action('data-wine',product.id,'Ver detalhes')}${client.favoriteButton(product)}</div></article>`).join('')+'</div>':'<p>Nenhum vinho com estoque confirmado combina com a seleção dentro do orçamento informado. Você pode ajustar suas escolhas ou falar com a equipe.</p>'}
+         <div class="feature-actions">${action('data-chosen',product.id,'Adicionar à sacola',true)}${action('data-wine',product.id,'Ver detalhes')}${client.favoriteButton(product)}</div></article>`).join('')+'</div>':'<p>Nenhum vinho publicado combina com a seleção dentro do orçamento informado. Você pode ajustar suas escolhas ou falar com a equipe.</p>'}
        ${companion?`<aside class="feature-companion"><b>Quer completar?</b> <span>${h(companion.name)} · ${money(companion.price)}</span> ${action('data-companion',companion.id,'Adicionar à sacola')}</aside>`:''}
        ${results.length?`<form class="feature-question"><label>Uma dúvida sobre a ficha<select name="wine">${results.map(({product})=>`<option value="${h(product.id)}">${h(product.name)}</option>`).join('')}</select></label>
        <label>Pergunta<input name="question" maxlength="150" required placeholder="Ex.: esse vinho é seco?"></label><button class="feature-button" type="submit">Consultar ficha</button><p role="status" class="feature-answer"></p></form>`:''}
@@ -122,7 +122,7 @@ export function openSommelier() {
         const id=btn.dataset.chosen;
         const [{data:fresh,error},current]=await Promise.all([client.supa.rpc('catalog_profile_availability'),loadWine(id)]);
         if(!dialog.open)return;
-        if(error||totalAvailability(fresh||{},id)<1){client.toast('Estoque indisponível. Estamos atualizando as opções.');return showResults();}
+        if(error||totalAvailability(fresh||{},id)<1){client.toast('Este vinho está indisponível. Estamos atualizando as opções.');return showResults();}
         const quoted=results.find(({product})=>product.id===id)?.product.price;
         if(!current||client.catalogPrice(current)!==quoted){client.toast('O catálogo mudou. Estamos atualizando preços e opções.');return showResults();}
         void log.then(()=>client.supa.rpc('record_sommelier_session',{p_id:sessionId,p_answers:loggedAnswers,p_recommended:recommended,p_selected:id}));

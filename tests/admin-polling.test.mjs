@@ -9,7 +9,7 @@ const polling = app.slice(app.indexOf('function isAdminDashboardOpen()'),app.ind
 const timerState = app.slice(app.indexOf('const adminRefreshInterval'),app.indexOf('let activeAdminArea'));
 const dashboardReads = app.slice(app.indexOf('async function loadAdminDashboard('),app.indexOf(' const stats=summary.data'));
 const orderCards = app.slice(app.indexOf(' const methodLabels=',app.indexOf('async function loadAdminDashboard(')),
-  app.indexOf(' const productOptions=',app.indexOf('async function loadAdminDashboard(')));
+  app.indexOf(' if(background){',app.indexOf(' const methodLabels=',app.indexOf('async function loadAdminDashboard('))));
 
 function fixture(withDashboard = false) {
   const events = {};
@@ -45,7 +45,6 @@ function fixture(withDashboard = false) {
     Date:class extends Date { static now(){ return now; } },
     brl: String, escapeHtml: String,
     PROFILE_FIELDS,
-    readStockByStore: async () => ({data:[]}),
     setTimeout(callback,delay) { timers.set(++serial,{callback,time:now+delay}); return serial; },
     clearTimeout(id) { timers.delete(id); },
     supa: {

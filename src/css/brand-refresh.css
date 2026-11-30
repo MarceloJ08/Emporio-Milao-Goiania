@@ -319,8 +319,6 @@ body{background:#f2ebdd;color:#28291f}.announcement{background:#343b2c;color:#f2
   pointer-events: none;
 }
 .cart-product-art.has-image::before { opacity: .12; }
-.stock-filters label { display:grid; gap:6px; }
-.stock-filters p { margin:8px 0 0; color:var(--muted); }
 .promo-form { display:grid; grid-template-columns:minmax(0,2fr) minmax(200px,1fr); gap:24px; }
 .promo-catalog select { min-height:215px; }
 .promo-catalog option, #saleProduct option { padding:6px 8px; }
@@ -340,7 +338,6 @@ body{background:#f2ebdd;color:#28291f}.announcement{background:#343b2c;color:#f2
 .sale-session label { min-width:min(210px,100%); margin:0; }
 .sale-session p { margin:0 0 8px; }
 .sales-mode .sale-entry #saleProduct { grid-column:1/-1; height:auto; min-height:138px; }
-.sale-entry #saleStockHint { grid-column:1/-1; }
 .sale-checkout [hidden], .sale-checkout[hidden] { display:none; }
 .sale-checkout fieldset { border:0; padding:0; margin:0; min-width:0; }
 .sale-summary .sale-next { width:calc(100% - 32px); margin:8px 16px; }

@@ -139,7 +139,7 @@ export async function openGiftExperience(api,existing=null){
       const message=occasion?'Olá! Gostaria de consultar um kit presente para a ocasião '+occasion+'.':'Olá! Gostaria de consultar as opções de kit presente.';
       const note=step===1?'A montagem online está indisponível. O vinho e a embalagem precisam estar disponíveis na mesma unidade.':'Nenhuma embalagem está disponível na mesma unidade dos itens selecionados.';
       return `<p class="feature-note">${h(note)}</p><div class="feature-actions">
-        ${action('data-gift-action','refresh-stock','Atualizar disponibilidade')}
+        ${action('data-gift-action','refresh-options','Atualizar disponibilidade')}
         <a class="feature-button feature-primary" href="${h(client.waLink(message))}" target="_blank" rel="noopener">Consultar kits no WhatsApp</a>
       </div>`;
     }
@@ -211,9 +211,9 @@ export async function openGiftExperience(api,existing=null){
   async function handle(command){
     if(loading)return;
     if(command==='clear-filter'){filter='';render();return;}
-    if(command==='refresh-stock'){
+    if(command==='refresh-options'){
       loading=true;
-      const button=panel.querySelector('[data-gift-action="refresh-stock"]');
+      const button=panel.querySelector('[data-gift-action="refresh-options"]');
       if(button)button.disabled=true;
       try{await setupCatalog();render();}
       catch{showError('Não foi possível atualizar a disponibilidade. Tente novamente.');if(button)button.disabled=false;}
@@ -263,7 +263,7 @@ export async function openGiftExperience(api,existing=null){
             if(removal){loadProductIds(existingIds.filter(id=>id!==removal));state.preset='';state.store_id='';step=Number(Object.keys(categoryAtStep).find(key=>categoryAtStep[key].includes(category)))||1;}
             else{step=1;state.store_id='';}
             render();
-            showError('O estoque mudou. Escolha um substituto entre os itens disponíveis.');
+            showError('As opções do kit mudaram. Confira os itens e a unidade selecionada.');
             return;
           }
           if(state.method==='pickup'&&!eligibleStores(catalog,idsOf(state)).some(store=>store.id===state.store_id)){

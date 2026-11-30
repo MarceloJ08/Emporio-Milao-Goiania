@@ -36,6 +36,7 @@ function environment(assurance, requirement, result = {}) {
     dedicatedSalesSession:false,
     isAdminDashboardOpen: () => false,
     readAssurance: async ()=>assurance,
+    favoriteIds:new Set(), readFavorites:()=>new Set(), syncFavoriteButtons:()=>{}, renderFavorites:()=>{}, updateGuestOrderFields:()=>{},
     currentUser:null, cartOwnerId:null, currentProfile:null, isAdmin:false,isSalesStaff:false,
     mfaEnrollmentPending:false, mfaEnrollmentUserId:null,
     adminOpenButton:node(), salesOpenButton:node(), accountPanels:node(),

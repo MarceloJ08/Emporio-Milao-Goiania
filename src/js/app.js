@@ -11,10 +11,12 @@ import {authProject,listingColumns} from './catalog-source.mjs';
 import { matchesCatalogSearch, matchesWineShortcut, wineShortcuts, wineVintage } from './catalog-shopping.mjs';
 
 const favoritesKey='milao_catalog_favorites';
-let favoriteIds=readFavorites();
-function readFavorites(){
+let favoriteIds=new Set();
+const favoriteStorageKey=id=>favoritesKey+'_'+id;
+function readFavorites(id){
+ if(!id)return new Set();
  try{
-  const items=JSON.parse(localStorage.getItem(favoritesKey)||'[]');
+  const items=JSON.parse(localStorage.getItem(favoriteStorageKey(id))||'[]');
   return new Set(Array.isArray(items)?items.filter(id=>typeof id==='string'&&id):[]);
  }catch{return new Set();}
 }
@@ -219,17 +221,6 @@ function catalogPrice(product, day = storeDay()) {
  const regular=Number(product.price),offer=Number(product.promotion_price);
  return product.promotion_day===day && offer>0 && offer<regular ? offer : regular;
 }
-async function readStockByStore(columns,storeId=null) {
- const pageSize=1000,rows=[];
- for(let start=0;;start+=pageSize){
-   const query=supa.from('store_inventory').select(columns);
-   if(storeId)query.eq('store_id',storeId);
-   const page=await query.order('store_id').order('product_id').range(start,start+pageSize-1);
-   if(page.error)return page;
-   rows.push(...page.data);
-   if(page.data.length<pageSize)return {data:rows,error:null};
- }
-}
 function loadProducts(){
   if(catalogRequest)return catalogRequest;
   catalogRequest=refreshProducts().finally(()=>{catalogRequest=null;});
@@ -368,6 +359,7 @@ async function refreshAuth(){
   mfaSettings.retain(nextUser?.id || mfaEnrollmentUserId);
   const changed=currentUser?.id!==nextUser?.id;
   currentUser=nextUser;isAdmin=false;isSalesStaff=false;currentProfile=null;
+  if(changed){favoriteIds=readFavorites(currentUser?.id);syncFavoriteButtons();renderFavorites();updateGuestOrderFields();}
   accountPanels.hidden = true;
   salesOpenButton.hidden = true;
   adminOpenButton.hidden = true;
@@ -414,7 +406,12 @@ async function refreshAuth(){
     document.getElementById('accountRegister').style.display=staffSetupRequired?'none':'block';
     document.getElementById('accountSigned').style.display='none';
     document.getElementById('customerOrders').innerHTML='';
-    if(changed&&!dedicatedSalesSession)await loadCartForUser(null);
+    if(changed){
+      document.getElementById('customerPhone').value='';
+      document.getElementById('deliveryAddress').value='';
+      document.getElementById('orderNotes').value='';
+      if(!dedicatedSalesSession)await loadCartForUser(null);
+    }
   }
   if (staffSetupRequired) {
     document.body.classList.remove('admin-mode', 'sales-mode');
@@ -476,6 +473,7 @@ function syncFavoriteButtons(id){
 function renderFavorites(){
  const list=document.getElementById('cartFavoritesList');
  const catalog=new Map(products.map(product=>[product.id,product]));
+ if(!currentUser){list.textContent='Entre ou crie uma conta para guardar seus favoritos.';return;}
  const saved=[...favoriteIds].reverse().map(id=>catalog.get(id)).filter(Boolean);
  list.innerHTML=saved.map(product=>'<article class="cart-favorite-row">'+cartProductArt(product)+
   '<div><b>'+escapeHtml(product.name)+'</b><span>'+brl(product.price)+'</span><button class="product-details" type="button" data-add-favorite="'+escapeHtml(product.id)+'">Adicionar à sacola</button></div>'+
@@ -485,10 +483,15 @@ function renderFavorites(){
 document.addEventListener('click',event=>{
  const favorite=event.target.closest('[data-favorite]');
  if(favorite){
+  if(!currentUser){
+   toast('Entre ou crie uma conta para favoritar produtos.');
+   document.getElementById('accountBtn').click();
+   return;
+  }
   const id=favorite.dataset.favorite;
   const wasInList=Boolean(favorite.closest('#cartFavoritesList'));
   if(favoriteIds.has(id))favoriteIds.delete(id);else favoriteIds.add(id);
-  try{localStorage.setItem(favoritesKey,JSON.stringify([...favoriteIds]));}catch{}
+  try{localStorage.setItem(favoriteStorageKey(currentUser.id),JSON.stringify([...favoriteIds]));}catch{}
   syncFavoriteButtons(id);
   renderFavorites();
   if(wasInList)document.getElementById('cartFavoritesTitle').focus();
@@ -504,8 +507,8 @@ document.addEventListener('click',event=>{
  }
 });
 window.addEventListener('storage',event=>{
- if(event.key!==favoritesKey&&event.key!==null)return;
- favoriteIds=readFavorites();
+ if(!currentUser||(event.key!==favoriteStorageKey(currentUser.id)&&event.key!==null))return;
+ favoriteIds=readFavorites(currentUser.id);
  syncFavoriteButtons();
  renderFavorites();
 });
@@ -627,10 +630,15 @@ function updateOrderFulfillment() {
    : 'Conforme as opções escolhidas nos kits.';
 }
 orderMethod.addEventListener('change', updateOrderFulfillment);
+function updateGuestOrderFields(){
+ document.getElementById('guestNameField').hidden=Boolean(currentUser);
+ document.getElementById('guestOrderName').required=!currentUser;
+}
 function showCartStep(step) {
  const first = step === 1;
  document.getElementById('cartReviewStep').hidden = !first;
  document.getElementById('checkoutDetailsStep').hidden = first;
+ updateGuestOrderFields();
  updateOrderFulfillment();
  document.getElementById('cartProgressOne').classList.toggle('active', first);
  document.getElementById('cartProgressTwo').classList.toggle('active', !first);
@@ -638,10 +646,10 @@ function showCartStep(step) {
 function openCart(){document.getElementById('cartDrawer').classList.add('open');showCartStep(1);renderCart();if(catalogLoadedDay!==storeDay())loadProducts();}
 function closeCart(){document.getElementById('cartDrawer').classList.remove('open');}
 document.getElementById('openCart').onclick=openCart;document.getElementById('closeCart').onclick=closeCart;document.getElementById('closeShade').onclick=closeCart;
-document.getElementById('continueCheckout').onclick=()=>{if(!giftKits.length&&!Object.values(cart).some(n=>n>0)){toast('Adicione produtos antes de continuar.');return;}if(!currentUser){toast('Entre na sua conta para concluir o pedido.');document.getElementById('accountModal').classList.add('open');return;}showCartStep(2);};
+document.getElementById('continueCheckout').onclick=()=>{if(!giftKits.length&&!Object.values(cart).some(n=>n>0)){toast('Adicione produtos antes de continuar.');return;}showCartStep(2);};
 document.getElementById('backToCart').onclick=()=>showCartStep(1);
 document.getElementById('checkout').onclick=async()=>{
- const entries=Object.entries(cart).filter(([id,n])=>n>0&&products.some(p=>p.id===id));const kits=giftKits.map(k=>k.quote);if(!entries.length&&!kits.length){toast('Adicione produtos antes de finalizar.');showCartStep(1);return;}if(!currentUser){toast('Entre na sua conta para registrar o pedido.');document.getElementById('accountModal').classList.add('open');return;}
+ const entries=Object.entries(cart).filter(([id,n])=>n>0&&products.some(p=>p.id===id));const kits=giftKits.map(k=>k.quote);if(!entries.length&&!kits.length){toast('Adicione produtos antes de finalizar.');showCartStep(1);return;}
  const pickup = entries.length > 0 && orderMethod.value === 'pickup';
  const store = orderStore.value;
  if (pickup && !store) {
@@ -658,19 +666,32 @@ document.getElementById('checkout').onclick=async()=>{
    orderAddress.focus();
    return;
  }
- const name=currentProfile?.full_name||currentUser.user_metadata?.full_name||'',phone=document.getElementById('customerPhone').value.trim()||currentProfile?.phone||'';if(!name||phone.replace(/\D/g,'').length<10){toast('Informe um WhatsApp válido para contato.');document.getElementById('customerPhone').focus();return;}
+ const nameInput=document.getElementById('guestOrderName');
+ const name=(currentUser?(currentProfile?.full_name||currentUser.user_metadata?.full_name||''):nameInput.value).trim();
+ if(name.length<2){
+   toast('Informe seu nome para continuar.');
+   if(currentUser)document.getElementById('accountBtn').click();else nameInput.focus();
+   return;
+ }
+ const phoneInput=document.getElementById('customerPhone');
+ const phone=phoneInput.value.trim()||currentProfile?.phone||'';
+ if(phone.replace(/\D/g,'').length<10){toast('Informe um WhatsApp válido para contato.');phoneInput.focus();return;}
  const checkoutButton=document.getElementById('checkout');
  if(checkoutButton.disabled)return;
  checkoutButton.disabled=true;
- const buyerId=currentUser.id,quotedPrices=new Map(entries.map(([id])=>[id,products.find(product=>product.id===id).price]));
+ const buyerId=currentUser?.id,quotedPrices=new Map(entries.map(([id])=>[id,products.find(product=>product.id===id).price]));
  const pendingWindow=window.open('about:blank','_blank'),items=entries.map(([id,n])=>({id,quantity:n}));
  try {
  if(!await loadProducts()||currentUser?.id!==buyerId){pendingWindow?.close();return;}
  if(entries.some(([id,quantity])=>cart[id]!==quantity||products.find(product=>product.id===id)?.price!==quotedPrices.get(id))){
    pendingWindow?.close();showCartStep(1);toast('A disponibilidade ou o preço mudou. Confira a sacola para continuar.');return;
  }
+ let orderId;
+ if(buyerId){
  await supa.from('profiles').update({phone,...(entries.length&&!pickup?{delivery_address:address}:{}),updated_at:new Date().toISOString()}).eq('id',buyerId);
- const {data:orderId,error}=await supa.rpc(kits.length?'create_order_with_gift_kits':'create_order',{p_customer_name:name,p_customer_phone:phone,p_delivery_address:address,p_payment_method:payment,p_items:items,p_notes:notes||null,...(kits.length?{p_kits:kits}:{})});if(error){if(pendingWindow)pendingWindow.close();console.error(error);toast(error.message||'Não foi possível salvar o pedido.');return;}
+ const {data,error}=await supa.rpc(kits.length?'create_order_with_gift_kits':'create_order',{p_customer_name:name,p_customer_phone:phone,p_delivery_address:address,p_payment_method:payment,p_items:items,p_notes:notes||null,...(kits.length?{p_kits:kits}:{})});if(error){if(pendingWindow)pendingWindow.close();console.error(error);toast(error.message||'Não foi possível salvar o pedido.');return;}
+ orderId=data;
+ }
  let total=0;const lines=entries.map(([id,n])=>{const p=products.find(x=>x.id===id);total+=p.price*n;return '• '+n+'x '+p.name+' — '+brl(p.price*n);});
  for(const k of kits){
    total+=Number(k.price);
@@ -682,12 +703,13 @@ document.getElementById('checkout').onclick=async()=>{
    ? (pickup ? 'Retirada na loja\nUnidade: ' + store : 'Entrega\nEndereço: ' + address)
    : 'Conforme indicado em cada kit';
  const paymentLabel = pickup && payment === 'cartao_entrega' ? 'Cartão na retirada' : paymentLabels[payment];
- const msg = ['Olá! Fiz um pedido pelo site do Empório Milão.', 'Pedido: ' + orderId,
+ const msg = [orderId?'Olá! Fiz um pedido pelo site do Empório Milão.':'Olá! Gostaria de fazer um pedido pelo site do Empório Milão.', ...(orderId?['Pedido: '+orderId]:[]),
    'Cliente: ' + name, 'WhatsApp: ' + phone, 'Recebimento: ' + fulfillment,
    'Pagamento: ' + paymentLabel, 'Observações: ' + (notes || 'Nenhuma'), '',
    'Itens:', ...lines, '', 'Subtotal dos produtos: ' + brl(total),
    'Por favor, confirmem a disponibilidade e o valor final.'].join('\n');
- cart={};giftKits=[];saveCart();closeCart();toast('Pedido registrado! Abrindo o WhatsApp.');const url=waLink(msg);if(pendingWindow)pendingWindow.location=url;else window.location.href=url;
+ if(orderId){cart={};giftKits=[];saveCart();closeCart();}
+ toast(orderId?'Pedido registrado! Abrindo o WhatsApp.':'Envie a mensagem no WhatsApp para concluir seu pedido.');const url=waLink(msg);if(pendingWindow)pendingWindow.location=url;else window.location.href=url;
  } finally { checkoutButton.disabled=false; }
 };
 document.getElementById('catalogCountry').addEventListener('change',renderProducts);
@@ -1134,20 +1156,18 @@ async function renderSalesWorkspace(){
  const root=document.getElementById('adminContent');
  const request=++salesWorkspaceRequest;
  const receiptSellerId=currentUser?.id;
- const [storesRes,productsRes,branchStockRes]=await Promise.all([
+ const [storesRes,productsRes]=await Promise.all([
   supa.from('store_locations').select('id,name').eq('active',true).order('name'),
   supa.from('products').select('id,name,category,price,promotion_day,promotion_price,categoria_kit').eq('active',true).order('name'),
-  readStockByStore('store_id,product_id,quantity')
  ]);
  if(request!==salesWorkspaceRequest||!document.body.classList.contains('sales-mode')||currentUser?.id!==receiptSellerId)return;
- if(storesRes.error||productsRes.error||branchStockRes.error){root.innerHTML='<div class="admin-empty">Não foi possível carregar unidades e produtos. '+escapeHtml(storesRes.error?.message||productsRes.error?.message||branchStockRes.error?.message||'')+'</div>';return;}
+ if(storesRes.error||productsRes.error){root.innerHTML='<div class="admin-empty">Não foi possível carregar unidades e produtos. '+escapeHtml(storesRes.error?.message||productsRes.error?.message||'')+'</div>';return;}
  const day=storeDay();
- const stores=storesRes.data||[],itemsCatalog=(productsRes.data||[]).filter(p=>p.categoria_kit!=='embalagem').map(p=>({...p,price:catalogPrice(p,day)})),branchStock=branchStockRes.data||[];
+ const stores=storesRes.data||[],itemsCatalog=(productsRes.data||[]).filter(p=>p.categoria_kit!=='embalagem').map(p=>({...p,price:catalogPrice(p,day)}));
  if(!stores.length||!itemsCatalog.length){root.innerHTML='<div class="admin-empty">Cadastre unidades e produtos antes de lançar vendas.</div>';return;}
  let lines=[];
  let selectedLine = null;
  let receiptOrderId = null;
- const getAvailable=(productId,storeId)=>Number(branchStock.find(x=>x.product_id===productId&&x.store_id===storeId)?.quantity||0);
  root.innerHTML = `
    <form id="assistedSaleForm" class="sale-desk admin-form">
      <div class="sale-session"><label>Assistente<select id="saleAssistant" required><option value="">Selecione seu nome</option>${assistantNames.map(name=>'<option>'+name+'</option>').join('')}</select></label><p>O nome acompanha os pedidos deste caixa.</p></div>
@@ -1159,7 +1179,6 @@ async function renderSalesWorkspace(){
            <label>Valor unitário (R$)<input id="saleUnitPrice" type="number" readonly></label>
            <button type="button" id="saleAddItem">Adicionar</button>
            <select id="saleProduct" aria-label="Resultados do catálogo" size="5">${itemsCatalog.map(p=>'<option value="'+escapeHtml(p.id)+'" data-price="'+Number(p.price)+'">'+escapeHtml(p.name)+'</option>').join('')}</select>
-           <small id="saleStockHint"></small>
          </div>
          <h2>Venda em transação</h2>
          <div id="saleLines" class="admin-table-wrap"></div>
@@ -1198,7 +1217,7 @@ async function renderSalesWorkspace(){
        <label id="saleDiscountValueLabel" hidden>Valor do desconto<input id="saleDiscountValue" type="number" min="0.01" step="0.01" disabled></label>
        <label id="saleDiscountPinLabel" hidden>Senha de autorização<input id="saleDiscountPin" type="password" maxlength="72" autocomplete="off" disabled></label>
        <label>Observações<input id="saleNotes" maxlength="300" placeholder="Detalhes de entrega, negociação..."></label></div>
-       <button class="admin-primary" type="submit">Registrar pedido e reservar estoque</button>
+       <button class="admin-primary" type="submit">Registrar pedido</button>
        </fieldset>
      </section>
    </form>
@@ -1215,23 +1234,9 @@ async function renderSalesWorkspace(){
  const discountValue=document.getElementById('saleDiscountValue');
  const pin=document.getElementById('saleDiscountPin');
  const saleSearch=document.getElementById('saleProductSearch');saleSearch.addEventListener('input',()=>{const q=searchKey(saleSearch.value),selected=productSelect.value,filtered=itemsCatalog.filter(p=>searchKey(p.name+' '+p.category+' '+p.id).includes(q));productSelect.innerHTML=filtered.map(p=>'<option value="'+escapeHtml(p.id)+'" data-price="'+Number(p.price)+'">'+escapeHtml(p.name)+' · '+brl(Number(p.price))+'</option>').join('');productSelect.selectedIndex=filtered.findIndex(p=>p.id===selected);if(productSelect.selectedIndex<0&&filtered.length)productSelect.selectedIndex=0;document.getElementById('saleAddItem').disabled=!filtered.length;setDefaultPrice();});
- const updateStockHint=()=>{const available=getAvailable(productSelect.value,storeSelect.value),already=lines.filter(x=>x.id===productSelect.value).reduce((n,x)=>n+x.quantity,0);document.getElementById('saleStockHint').textContent='Saldo disponível na unidade selecionada: '+Math.max(0,available-already)+' unidade(s)';};
- let stockRequest=0;
- async function refreshSelectedStoreStock(){
-  const storeId=storeSelect.value;
-  const sequence=++stockRequest;
-  const {data,error}=await readStockByStore('store_id,product_id,quantity',storeId);
-  if(error||sequence!==stockRequest||!storeSelect.isConnected)return;
-  for(let index=branchStock.length-1;index>=0;index--){
-   if(branchStock[index].store_id===storeId)branchStock.splice(index,1);
-  }
-  branchStock.push(...data);
-  updateStockHint();
- }
- const setDefaultPrice=()=>{const opt=productSelect.selectedOptions[0];priceInput.value=Number(opt?.dataset.price||0).toFixed(2);updateStockHint();};
+ const setDefaultPrice=()=>{const opt=productSelect.selectedOptions[0];priceInput.value=Number(opt?.dataset.price||0).toFixed(2);};
  saleSearch.dispatchEvent(new Event('input'));
  productSelect.onchange=setDefaultPrice;
- storeSelect.onchange=()=>{updateStockHint();void refreshSelectedStoreStock().catch(()=>{});};
  const totals=()=>{
   const subtotal=lines.reduce((sum,line)=>sum+Math.round(line.listPrice*100)*line.quantity,0);
   const value=Number(discountValue.value)||0;
@@ -1271,18 +1276,18 @@ async function renderSalesWorkspace(){
   document.getElementById('saleCount').textContent = 'Itens: ' + lines.length + '  /  Quantidade: ' + units;
   document.getElementById('saleGrandTotal').textContent = brl(Math.max(0,total));
   document.getElementById('saleTotals').innerHTML = '<p>Subtotal <b>'+brl(subtotal)+'</b></p><p>Descontos <b>'+brl(lines.length ? discount.cents/100 : 0)+'</b></p>';
-  el.querySelectorAll('[data-remove-sale-line]').forEach(b=>b.onclick=()=>{lines.splice(Number(b.dataset.removeSaleLine),1);renderLines();updateStockHint();});
+  el.querySelectorAll('[data-remove-sale-line]').forEach(b=>b.onclick=()=>{lines.splice(Number(b.dataset.removeSaleLine),1);renderLines();});
  };
  document.getElementById('saleAddItem').onclick=()=>{
   if(!assistant.reportValidity())return;
   const id=productSelect.value,p=itemsCatalog.find(x=>x.id===id),quantity=Number(document.getElementById('saleQty').value),unitPrice=Number(priceInput.value);
   if(!p||!Number.isInteger(quantity)||quantity<1||quantity>500||!Number.isFinite(unitPrice)||unitPrice<=0||unitPrice>Number(p.price)){toast('Confira a quantidade e o preço negociado. O preço não pode superar o preço cadastrado.');return;}
   const found=lines.find(x=>x.id===id);
-  const available=getAvailable(id,storeSelect.value),already=lines.filter(x=>x.id===id).reduce((n,x)=>n+x.quantity,0);if(already+quantity>available){toast('Estoque insuficiente nesta unidade. Disponível: '+available+'.');return;}
+  const already=found?.quantity||0;
   if(already+quantity>500||(!found&&lines.length>=60)){toast('Limite de 60 produtos e 500 unidades por produto.');return;}
   if(found){if(found.unitPrice!==unitPrice){toast('Este produto já está na venda com outro preço unitário. Remova a linha anterior para alterar o preço.');return;}found.quantity+=quantity;}else lines.push({id,name:p.name,quantity,unitPrice,listPrice:Number(p.price)});
   selectedLine = found || lines.at(-1);
-  renderLines();updateStockHint();
+  renderLines();
  };
  discountMode.onchange=()=>{discountValue.value='';renderLines();};
  discountValue.oninput=renderLines;
@@ -1316,14 +1321,10 @@ async function renderSalesWorkspace(){
     toast('Confira o histórico da assistente antes de tentar registrar novamente.');
     return;
   } finally {
-    saleForm.inert=false;button.disabled=false;button.textContent='Registrar pedido e reservar estoque';
+    saleForm.inert=false;button.disabled=false;button.textContent='Registrar pedido';
   }
   const {data,error}=result;
-  if(error){toast('Venda não registrada: '+error.message);void refreshSelectedStoreStock().catch(()=>{});return;}
-  for(const line of lines){
-    const stock=branchStock.find(row=>row.product_id===line.id&&row.store_id===storeId);
-    if(stock)stock.quantity=Math.max(0,Number(stock.quantity)-line.quantity);
-  }
+  if(error){toast('Venda não registrada: '+error.message);return;}
   if(!saleForm.isConnected)return;
   receiptOrderId = data;
   printButton.disabled = false;
@@ -1407,7 +1408,7 @@ async function renderSalesWorkspace(){
    selectedLine.quantity -= quantity;
    if (!selectedLine.quantity) lines.splice(lines.indexOf(selectedLine), 1);
    renderLines();
-   updateStockHint();
+
    focusSaleField('saleProductSearch');
  };
  const actionButtons = new Map();
@@ -1625,15 +1626,11 @@ async function loadAdminDashboard({background = false} = {}){
   ...(background?[]:[
   supa.from('profiles').select('id,full_name,phone,created_at').order('created_at',{ascending:false}).limit(500),
   supa.from('products').select('id,name,category,country,price,compare_at_price,promotion_day,promotion_price,description,active,image_url,image_alt,'+PROFILE_FIELDS).order('name'),
-  supa.from('inventory').select('product_id,quantity,updated_at'),
-  supa.from('inventory_movements').select('id,product_id,movement_type,quantity,note,created_at,products(name)').order('created_at',{ascending:false}).limit(60),
   supa.from('store_locations').select('id,name,active').order('name'),
-  readStockByStore('store_id,product_id,quantity,updated_at'),
-  supa.from('store_inventory_movements').select('id,store_id,product_id,movement_type,quantity,note,created_at,store_locations(name),products(name)').order('created_at',{ascending:false}).limit(80),
   supa.rpc('admin_list_sales_staff')
   ]),
  ]);
- const [summary,or,pr,cr,ir,mr,storesRes,storeInvRes,storeMovesRes,staffRes]=responses;
+ const [summary,or,pr,cr,storesRes,staffRes]=responses;
  if (request !== adminDashboardRequest || !isAdminDashboardOpen()) return;
  if (background && document.hidden) return;
  const failure=responses.find(x=>x.error);
@@ -1643,8 +1640,7 @@ async function loadAdminDashboard({background = false} = {}){
   return;
  }
  setAdminPollStatus();
- const stats=summary.data||{},orders=or.data||[],profiles=pr?.data||[],productRows=cr?.data||[],inventory=ir?.data||[],movements=mr?.data||[],stores=storesRes?.data||[],storeInventory=storeInvRes?.data||[],storeMovements=storeMovesRes?.data||[],salesStaff=staffRes?.data||[];
- const stock={};inventory.forEach(x=>stock[x.product_id]=Number(x.quantity));
+ const stats=summary.data||{},orders=or.data||[],profiles=pr?.data||[],productRows=cr?.data||[],stores=storesRes?.data||[],salesStaff=staffRes?.data||[];
  const methodLabels={pix:'Pix',dinheiro:'Dinheiro',cartao_entrega:'Cartão na entrega'};
  const paymentLabels={pending:'Não pago',paid:'Pago',failed:'Falhou',refunded:'Estornado'};
  const orderLabels={received:'Recebido',confirmed:'Confirmado',preparing:'Em preparação',out_for_delivery:'Saiu para entrega',completed:'Concluído',cancelled:'Cancelado'};
@@ -1656,28 +1652,22 @@ async function loadAdminDashboard({background = false} = {}){
   const seller=o.seller_name?(' · Atendente: '+escapeHtml(o.seller_name)+' ('+escapeHtml(o.seller_email||'')+')'):'';
   return '<article class="admin-order-card"><div class="admin-order-head"><b>Pedido #'+escapeHtml(o.id.slice(0,8))+' · '+brl(Number(o.total_amount))+'</b><span class="admin-pill">'+escapeHtml(paymentLabels[o.payment_status]||'Não pago')+'</span></div><small>'+new Date(o.created_at).toLocaleString('pt-BR')+' · '+escapeHtml(o.customer_name)+' · '+escapeHtml(o.customer_phone)+'</small><p><b>Origem:</b> '+channel+'<br><b>Unidade de saída:</b> '+escapeHtml(store)+seller+'<br><b>Entrega/retirada:</b> '+escapeHtml(o.delivery_address)+'<br><b>Pagamento:</b> '+escapeHtml(methodLabels[o.payment_method]||o.payment_method||'—')+'</p><details><summary>Detalhamento financeiro e itens</summary><p>Subtotal: '+brl(Number(o.subtotal_amount||o.total_amount))+'<br>Descontos totais: '+brl(Number(o.discount_amount||0))+'<br><b>Valor final: '+brl(Number(o.total_amount))+'</b></p><ul>'+items+'</ul></details><div class="admin-order-controls"><label>Andamento<select data-order-status="'+escapeHtml(o.id)+'">'+Object.entries(orderLabels).map(([v,l])=>'<option value="'+v+'" '+(o.status===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label><label>Pagamento<select data-payment-status="'+escapeHtml(o.id)+'">'+Object.entries(paymentLabels).map(([v,l])=>'<option value="'+v+'" '+((o.payment_status||'pending')===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label></div></article>';
  }).join('')||'<div class="admin-empty">Nenhum pedido registrado até agora.</div>';
- const productOptions=productRows.map(p=>'<option value="'+escapeHtml(p.id)+'">'+escapeHtml(p.name)+'</option>').join('');
  if(background){
   updateAdminFinancialView(content,stats,orders,methods,ordersHtml);
   return;
  }
- const stockRows=productRows.map(p=>{const qty=stock[p.id]??0;const updated=inventory.find(x=>x.product_id===p.id)?.updated_at||p.created_at;return '<tr data-stock-item="'+escapeHtml(p.id)+'"><td><b>'+escapeHtml(p.name)+'</b><br><small>'+escapeHtml([p.category,p.country].filter(Boolean).join(' · '))+'</small></td><td>'+(p.active?'Publicado':'Oculto')+'</td><td><strong class="'+(qty<=3?'admin-stock-low':'admin-stock-ok')+'">'+qty+'</strong></td><td>'+new Date(updated).toLocaleDateString('pt-BR')+'</td></tr>';}).join('')||'<tr><td colspan="4">Nenhum produto cadastrado.</td></tr>';
- const movementNames={entrada:'Entrada',saida:'Saída',ajuste:'Ajuste'};
- const movementRows=movements.map(m=>'<tr><td>'+new Date(m.created_at).toLocaleString('pt-BR')+'</td><td>'+escapeHtml(m.products?.name||m.product_id)+'</td><td>'+escapeHtml(movementNames[m.movement_type]||m.movement_type)+'</td><td>'+m.quantity+'</td><td>'+escapeHtml(m.note||'—')+'</td></tr>').join('')||'<tr><td colspan="5">Nenhuma movimentação registrada.</td></tr>';
- const productAdminRows=productRows.map(p=>'<tr><td><div class="admin-product-cell">'+(p.image_url?'<img src="'+escapeHtml(p.image_url)+'" alt="" loading="lazy">':'<span class="admin-product-placeholder">M</span>')+'<b>'+escapeHtml(p.name)+'</b></div></td><td>'+escapeHtml(p.category||'')+'</td><td>'+brl(Number(p.price))+(p.compare_at_price&&Number(p.compare_at_price)>Number(p.price)?'<br><small class="admin-old-price">'+brl(Number(p.compare_at_price))+' · '+Math.round((1-Number(p.price)/Number(p.compare_at_price))*100)+'% OFF</small>':'')+'</td><td>'+(stock[p.id]??0)+'</td><td>'+(p.active?'Publicado':'Oculto')+'</td><td><button class="admin-secondary" type="button" data-edit="'+escapeHtml(p.id)+'">Editar</button> <button class="admin-secondary" type="button" data-toggle="'+escapeHtml(p.id)+'" data-active="'+p.active+'">'+(p.active?'Ocultar':'Publicar')+'</button></td></tr>').join('');
+ const productAdminRows=productRows.map(p=>'<tr><td><div class="admin-product-cell">'+(p.image_url?'<img src="'+escapeHtml(p.image_url)+'" alt="" loading="lazy">':'<span class="admin-product-placeholder">M</span>')+'<b>'+escapeHtml(p.name)+'</b></div></td><td>'+escapeHtml(p.category||'')+'</td><td>'+brl(Number(p.price))+(p.compare_at_price&&Number(p.compare_at_price)>Number(p.price)?'<br><small class="admin-old-price">'+brl(Number(p.compare_at_price))+' · '+Math.round((1-Number(p.price)/Number(p.compare_at_price))*100)+'% OFF</small>':'')+'</td><td>'+(p.active?'Publicado':'Oculto')+'</td><td><button class="admin-secondary" type="button" data-edit="'+escapeHtml(p.id)+'">Editar</button> <button class="admin-secondary" type="button" data-toggle="'+escapeHtml(p.id)+'" data-active="'+p.active+'">'+(p.active?'Ocultar':'Publicar')+'</button></td></tr>').join('');
  content.innerHTML=
  '<section class="admin-welcome" style="display:flex;align-items:center;gap:18px;margin:0 0 22px;padding:22px 26px;border:1px solid #e9e3da;border-left:4px solid #9b7955;border-radius:14px;background:#f8f6f2;color:#292724;box-shadow:0 5px 18px rgba(35,31,27,.045)"><div style="flex:0 0 42px;width:42px;height:42px;display:grid;place-items:center;border-radius:50%;background:#eee8df;color:#806548;font-family:Georgia,serif;font-size:22px">M</div><div style="min-width:0"><div style="font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#8a755d;font-weight:700;margin-bottom:5px">EMPÓRIO MILÃO · CENTRAL DE GESTÃO</div><h2 style="font-family:Georgia,serif;font-size:clamp(21px,3vw,28px);font-weight:500;line-height:1.2;margin:0 0 5px;color:#292724">Seja bem-vindo, Sr. Luiz, ao controle da sua empresa.</h2><p style="font-size:13px;line-height:1.5;color:#6d6861;margin:0">Acompanhe os resultados e a operação em um só lugar.</p></div></section>'+
  '<div class="admin-kpis"><div class="admin-kpi"><small>Faturamento recebido</small><strong data-finance-field="revenue_paid">'+brl(Number(stats.revenue_paid||0))+'</strong><em>Somente pagamentos confirmados</em></div><div class="admin-kpi"><small>Vendas não canceladas</small><strong data-finance-field="sales_total">'+brl(Number(stats.sales_total||0))+'</strong><em>Valor total dos pedidos válidos</em></div><div class="admin-kpi"><small>Valores a receber</small><strong data-finance-field="pending_amount">'+brl(Number(stats.pending_amount||0))+'</strong><em data-finance-field="pending_count">'+Number(stats.orders_pending||0)+' pedido(s) não pagos</em></div><div class="admin-kpi"><small>Total de pedidos</small><strong data-finance-field="orders_total">'+Number(stats.orders_total||0)+'</strong><em data-finance-field="payment_counts">'+Number(stats.orders_paid||0)+' pagos · '+Number(stats.orders_pending||0)+' pendentes</em></div><div class="admin-kpi"><small>Pedidos confirmados</small><strong data-finance-field="orders_confirmed">'+Number(stats.orders_confirmed||0)+'</strong><em>Confirmados ou em andamento</em></div></div>'+
  '<div class="admin-kpis" style="margin-top:13px"><div class="admin-kpi"><small>Pedidos pagos</small><strong data-finance-field="orders_paid">'+Number(stats.orders_paid||0)+'</strong><em>Pagamento confirmado</em></div><div class="admin-kpi"><small>Pedidos não pagos</small><strong data-finance-field="orders_pending">'+Number(stats.orders_pending||0)+'</strong><em>Aguardando recebimento</em></div><div class="admin-kpi"><small>Pedidos concluídos</small><strong data-finance-field="orders_completed">'+Number(stats.orders_completed||0)+'</strong><em>Entrega finalizada</em></div><div class="admin-kpi"><small>Clientes cadastrados</small><strong>'+profiles.length+'</strong><em>Perfis carregados</em></div></div>'+
- '<div class="admin-kpis" style="margin-top:13px"><div class="admin-kpi"><small>Descontos concedidos</small><strong data-finance-field="discounts_total">'+brl(Number(stats.discounts_total||0))+'</strong><em>Pedidos não cancelados</em></div><div class="admin-kpi"><small>Vendas pelo WhatsApp</small><strong data-finance-field="whatsapp_sales">'+brl(Number(stats.whatsapp_sales||0))+'</strong><em>Vendas assistidas</em></div><div class="admin-kpi"><small>Vendas pelo site</small><strong data-finance-field="online_sales">'+brl(Number(stats.online_sales||0))+'</strong><em>Pedidos online</em></div><div class="admin-kpi"><small>Unidades</small><strong>'+stores.length+'</strong><em>Estoques separados</em></div></div>'+
+ '<div class="admin-kpis" style="margin-top:13px"><div class="admin-kpi"><small>Descontos concedidos</small><strong data-finance-field="discounts_total">'+brl(Number(stats.discounts_total||0))+'</strong><em>Pedidos não cancelados</em></div><div class="admin-kpi"><small>Vendas pelo WhatsApp</small><strong data-finance-field="whatsapp_sales">'+brl(Number(stats.whatsapp_sales||0))+'</strong><em>Vendas assistidas</em></div><div class="admin-kpi"><small>Vendas pelo site</small><strong data-finance-field="online_sales">'+brl(Number(stats.online_sales||0))+'</strong><em>Pedidos online</em></div><div class="admin-kpi"><small>Unidades</small><strong>'+stores.length+'</strong><em>Pontos de atendimento</em></div></div>'+
  '<section class="admin-section"><h2>Financeiro por método de pagamento</h2><div class="admin-methods">'+methods+'</div><p style="font-size:11px;color:#7c7164;margin:12px 0 0">O faturamento só considera pedidos marcados manualmente como “Pago”. A escolha de Pix, dinheiro ou cartão não significa que o dinheiro já foi recebido.</p></section>'+
  '<section class="admin-section"><h2>Pedidos e recebimentos</h2><div class="admin-heading-tools"><input class="admin-filter" id="adminOrderSearch" placeholder="Buscar cliente, telefone ou pedido"><select class="admin-filter" id="adminOrderFilter"><option value="all">Todos</option><option value="paid">Pagos</option><option value="pending">Não pagos</option><option value="cancelled">Cancelados</option></select></div><div id="adminOrdersList">'+ordersHtml+'</div><p style="font-size:11px;color:#887e70">Exibindo os 250 pedidos mais recentes. Os indicadores financeiros acima consideram todo o histórico.</p></section>'+
- '<section class="admin-section"><h2>Equipe de vendas online</h2><p style="font-size:13px;color:#786e61">Libere o e-mail de acesso ao caixa. A assistente escolhe seu nome no painel, e o pedido registra esse nome junto com a conta usada.</p><form id="salesStaffForm" class="admin-form"><div class="admin-form-grid"><label>Nome do atendente<input id="staffName" required maxlength="100" placeholder="Nome e sobrenome"></label><label>E-mail autorizado<input id="staffEmail" type="email" required maxlength="180" placeholder="atendente@empresa.com"></label><label>Status<select id="staffActive"><option value="true">Ativo</option><option value="false">Bloqueado</option></select></label></div><button type="submit" class="admin-primary">Salvar acesso de atendente</button></form><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Atendente</th><th>E-mail</th><th>Acesso</th></tr></thead><tbody>'+salesStaff.map(s=>'<tr><td>'+escapeHtml(s.full_name)+'</td><td>'+escapeHtml(s.email)+'</td><td>'+(s.active?'Ativo':'Bloqueado')+'</td></tr>').join('')+'</tbody></table></div><p style="font-size:12px;color:#786e61">Link de acesso para a equipe: <a href="?vendas=1" target="_blank" rel="noopener">Abrir lançamento de vendas</a>. O atendente precisa ter uma conta cadastrada com o mesmo e-mail liberado.</p></section>'+'<section class="admin-section"><h2>Estoque do galpão</h2><p style="font-size:13px;color:#786e61">Registre compras, reposições e ajustes. Quando um pedido mudar para “Saiu para entrega”, a quantidade dos produtos será baixada automaticamente; se o pedido for cancelado após a saída, o saldo será reposto. Todas as movimentações ficam no histórico.</p><form id="stockMovementForm" class="admin-form"><div class="admin-form-grid"><label>Produto<select id="stockProduct" required>'+productOptions+'</select></label><label>Tipo<select id="stockType"><option value="entrada">Entrada no galpão</option><option value="saida">Saída do galpão</option><option value="ajuste">Ajustar saldo para</option></select></label><label>Quantidade<input id="stockQuantity" type="number" min="1" step="1" required placeholder="Ex.: 12"></label><label>Observação<input id="stockNote" maxlength="180" placeholder="Compra, reposição, retirada..."></label></div><button class="admin-primary" type="submit">Registrar movimentação</button></form><h3>Saldo atual por produto</h3><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Produto</th><th>Catálogo</th><th>Quantidade</th><th>Atualizado</th></tr></thead><tbody>'+stockRows+'</tbody></table></div><h3>Histórico de entradas e saídas</h3><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Data</th><th>Produto</th><th>Movimento</th><th>Quantidade</th><th>Observação</th></tr></thead><tbody>'+movementRows+'</tbody></table></div></section>'+
-'<section class="admin-section"><h2>Estoque por unidade</h2><p style="font-size:13px;color:#786e61">O estoque das lojas é independente. Ao registrar uma venda assistida, os itens são reservados automaticamente na unidade selecionada. O saldo é devolvido se o pedido for cancelado.</p><form id="storeStockForm" class="admin-form"><div class="admin-form-grid"><label>Unidade<select id="branchStore">'+stores.map(s=>'<option value="'+escapeHtml(s.id)+'">'+escapeHtml(s.name)+'</option>').join('')+'</select></label><label>Produto<select id="branchProduct">'+productOptions+'</select></label><label>Movimentação<select id="branchMovement"><option value="entrada">Entrada</option><option value="saida">Saída</option><option value="ajuste">Ajustar saldo</option></select></label><label>Quantidade<input id="branchQuantity" type="number" min="1" step="1" required></label><label>Observação<input id="branchNote" maxlength="180" placeholder="Reposição, transferência, conferência..."></label></div><button class="admin-primary" type="submit">Atualizar estoque da unidade</button></form><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Unidade</th><th>Produto</th><th>Saldo</th><th>Atualizado</th></tr></thead><tbody>'+storeInventory.map(x=>{const p=productRows.find(z=>z.id===x.product_id),st=stores.find(z=>z.id===x.store_id);return '<tr data-stock-item="'+escapeHtml(x.product_id)+'"><td>'+escapeHtml(st?.name||'—')+'</td><td>'+escapeHtml(p?.name||x.product_id)+'</td><td><b class="'+(x.quantity<=3?'admin-stock-low':'admin-stock-ok')+'">'+x.quantity+'</b></td><td>'+new Date(x.updated_at).toLocaleDateString('pt-BR')+'</td></tr>';}).join('')+'</tbody></table></div><h3>Movimentações recentes por unidade</h3><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Data</th><th>Unidade</th><th>Produto</th><th>Tipo</th><th>Qtd.</th><th>Observação</th></tr></thead><tbody>'+storeMovements.map(m=>'<tr><td>'+new Date(m.created_at).toLocaleString('pt-BR')+'</td><td>'+escapeHtml(m.store_locations?.name||'—')+'</td><td>'+escapeHtml(m.products?.name||m.product_id)+'</td><td>'+escapeHtml(movementNames[m.movement_type]||m.movement_type)+'</td><td>'+m.quantity+'</td><td>'+escapeHtml(m.note||'—')+'</td></tr>').join('')+'</tbody></table></div></section>'+'<section class="admin-section"><div class="admin-section-heading"><div><h2>Cadastro e catálogo de produtos</h2><p>Edite preços, promoções, imagens e informações exibidas na vitrine.</p></div><button type="button" class="admin-secondary" id="centralizeProductImages">Centralizar fotos já cadastradas</button></div><form id="productForm" class="admin-form"><input id="editProductId" type="hidden"><div class="admin-form-grid"><label>Nome<input id="pName" required maxlength="120"></label><label>Categoria<select id="pCategory" required><option value="">Selecione uma categoria</option>'+[...categories.map(([label])=>label),...ALCOHOL_FREE_WINES].map(label=>'<option value="'+escapeHtml(label)+'">'+escapeHtml(label)+'</option>').join('')+'</select></label><label>País<select id="pCountry"><option value="">Não se aplica</option>'+countries.map(c=>'<option value="'+escapeHtml(c[0])+'">'+escapeHtml(c[0])+'</option>').join('')+'</select></label><label>Preço atual (R$)<input id="pPrice" type="number" min="0.01" step="0.01" required></label><label>Preço anterior (R$)<input id="pComparePrice" type="number" min="0.01" step="0.01"></label><label>Descrição<input id="pDescription" maxlength="240"></label><label>Imagem do produto (JPG, PNG ou WEBP)<input id="pImageFile" type="file" accept="image/jpeg,image/png,image/webp"></label><label>URL da imagem atual (opcional)<input id="pImageUrl" type="url" maxlength="1000" placeholder="https://..."></label></div><div class="admin-actions"><button type="submit" class="admin-primary">Salvar produto</button><button type="button" class="admin-secondary" id="clearProduct">Limpar</button></div></form><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Produto</th><th>Categoria</th><th>Preço</th><th>Estoque</th><th>Status</th><th>Ações</th></tr></thead><tbody>'+productAdminRows+'</tbody></table></div></section>'+
+ '<section class="admin-section"><h2>Equipe de vendas online</h2><p style="font-size:13px;color:#786e61">Libere o e-mail de acesso ao caixa. A assistente escolhe seu nome no painel, e o pedido registra esse nome junto com a conta usada.</p><form id="salesStaffForm" class="admin-form"><div class="admin-form-grid"><label>Nome do atendente<input id="staffName" required maxlength="100" placeholder="Nome e sobrenome"></label><label>E-mail autorizado<input id="staffEmail" type="email" required maxlength="180" placeholder="atendente@empresa.com"></label><label>Status<select id="staffActive"><option value="true">Ativo</option><option value="false">Bloqueado</option></select></label></div><button type="submit" class="admin-primary">Salvar acesso de atendente</button></form><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Atendente</th><th>E-mail</th><th>Acesso</th></tr></thead><tbody>'+salesStaff.map(s=>'<tr><td>'+escapeHtml(s.full_name)+'</td><td>'+escapeHtml(s.email)+'</td><td>'+(s.active?'Ativo':'Bloqueado')+'</td></tr>').join('')+'</tbody></table></div><p style="font-size:12px;color:#786e61">Link de acesso para a equipe: <a href="?vendas=1" target="_blank" rel="noopener">Abrir lançamento de vendas</a>. O atendente precisa ter uma conta cadastrada com o mesmo e-mail liberado.</p></section>'+'<section class="admin-section"><div class="admin-section-heading"><div><h2>Cadastro e catálogo de produtos</h2><p>Edite preços, promoções, imagens e informações exibidas na vitrine.</p></div><button type="button" class="admin-secondary" id="centralizeProductImages">Centralizar fotos já cadastradas</button></div><form id="productForm" class="admin-form"><input id="editProductId" type="hidden"><div class="admin-form-grid"><label>Nome<input id="pName" required maxlength="120"></label><label>Categoria<select id="pCategory" required><option value="">Selecione uma categoria</option>'+[...categories.map(([label])=>label),...ALCOHOL_FREE_WINES].map(label=>'<option value="'+escapeHtml(label)+'">'+escapeHtml(label)+'</option>').join('')+'</select></label><label>País<select id="pCountry"><option value="">Não se aplica</option>'+countries.map(c=>'<option value="'+escapeHtml(c[0])+'">'+escapeHtml(c[0])+'</option>').join('')+'</select></label><label>Preço atual (R$)<input id="pPrice" type="number" min="0.01" step="0.01" required></label><label>Preço anterior (R$)<input id="pComparePrice" type="number" min="0.01" step="0.01"></label><label>Descrição<input id="pDescription" maxlength="240"></label><label>Imagem do produto (JPG, PNG ou WEBP)<input id="pImageFile" type="file" accept="image/jpeg,image/png,image/webp"></label><label>URL da imagem atual (opcional)<input id="pImageUrl" type="url" maxlength="1000" placeholder="https://..."></label></div><div class="admin-actions"><button type="submit" class="admin-primary">Salvar produto</button><button type="button" class="admin-secondary" id="clearProduct">Limpar</button></div></form><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Produto</th><th>Categoria</th><th>Preço</th><th>Status</th><th>Ações</th></tr></thead><tbody>'+productAdminRows+'</tbody></table></div></section>'+
  '<section class="admin-section"><h2>Clientes cadastrados</h2><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Cliente</th><th>WhatsApp</th><th>Cadastro</th></tr></thead><tbody>'+profiles.map(p=>'<tr><td>'+escapeHtml(p.full_name||'Cliente')+'</td><td>'+escapeHtml(p.phone||'—')+'</td><td>'+new Date(p.created_at).toLocaleDateString('pt-BR')+'</td></tr>').join('')+'</tbody></table></div></section>';
  
  const adminAreaConfig=[
-  {id:'warehouse',label:'Galpão e estoques',desc:'Entradas, saídas, ajustes e saldos das unidades.'},
   {id:'discounts',label:'Descontos para clientes',desc:'Regra de desconto, autorizações e limites por atendente.'},
   {id:'orders',label:'Pedidos online',desc:'Acompanhe pedidos, andamento e pagamentos.'},
   {id:'finance',label:'Faturamento detalhado',desc:'Recebimentos separados por forma de pagamento.'},
@@ -1701,42 +1691,10 @@ async function loadAdminDashboard({background = false} = {}){
   if(heading.includes('financeiro por método'))area='finance';
   else if(heading.includes('pedidos e recebimentos'))area='orders';
   else if(heading.includes('equipe de vendas'))area='discounts';
-  else if(heading.includes('estoque do galpão')||heading.includes('estoque por unidade'))area='warehouse';
   else if(heading.includes('clientes cadastrados'))area='customers';
   areaPanels[area].appendChild(section);
  });
- const warehouse=areaPanels.warehouse;
  const productsById=new Map(productRows.map(product=>[product.id,product]));
- const stockFilters=document.createElement('section');
- stockFilters.className='admin-section stock-filters';
- stockFilters.innerHTML='<h2>Filtrar estoque</h2><div class="admin-heading-tools"><label>País<select id="stockCountry" class="admin-filter"><option value="">Todos os países</option></select></label><label>Inicial do produto<select id="stockInitial" class="admin-filter"><option value="">Todas as letras</option></select></label></div><p id="stockFilterStatus" role="status"></p>';
- warehouse.prepend(stockFilters);
- const stockCountry=stockFilters.querySelector('#stockCountry'),stockInitial=stockFilters.querySelector('#stockInitial');
- const origins=[...new Set(productRows.map(product=>product.country).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
- for(const origin of origins)stockCountry.add(new Option(origin,origin));
- for(const letter of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')stockInitial.add(new Option(letter,letter.toLowerCase()));
- stockInitial.add(new Option('Números e símbolos','#'));
- const matchesStock=product=>{
-   if(!product)return !stockCountry.value&&!stockInitial.value;
-   const initial=searchKey(product.name).charAt(0);
-   return (!stockCountry.value||product.country===stockCountry.value)
-     && (!stockInitial.value||stockInitial.value===(/^[a-z]$/.test(initial)?initial:'#'));
- };
- const filterStock=()=>{
-   const matches=productRows.filter(matchesStock);
-   stockFilters.querySelector('#stockFilterStatus').textContent=matches.length+' produto(s) no catálogo com esses filtros.';
-   for(const row of warehouse.querySelectorAll('[data-stock-item]'))row.hidden=!matchesStock(productsById.get(row.dataset.stockItem));
-   for(const picker of warehouse.querySelectorAll('#stockProduct,#branchProduct')){
-     const chosen=picker.value;
-     picker.replaceChildren(new Option(matches.length?'Selecione um produto':'Nenhum produto encontrado',''));
-     for(const product of matches)picker.add(new Option(product.name,product.id));
-     if(chosen&&matches.some(product=>product.id===chosen))picker.value=chosen;
-     picker.required=true;
-   }
- };
- stockCountry.onchange=stockInitial.onchange=filterStock;
- filterStock();
-
  const statusChart=document.createElement('section');
  statusChart.className='admin-section';
  statusChart.id='adminOrderStatusChart';
@@ -1809,7 +1767,7 @@ async function loadAdminDashboard({background = false} = {}){
  let profileEditor;
  const featuresAdminPromise=import('./admin-catalog-profile.mjs').then(module=>{
    if(!content.contains(areaPanels.profiles))return;
-   profileEditor=module.mountCatalogAdmin({supa,productRows,orders,areas:areaPanels,content,toast,refresh:loadAdminDashboard,stores});
+   profileEditor=module.mountCatalogAdmin({supa,productRows,orders,areas:areaPanels,content,toast,refresh:loadAdminDashboard});
    const selected=productRows.find(row=>row.id===document.getElementById('editProductId')?.value);
    if(selected)profileEditor.fill(selected);
  }).catch(()=>toast('Não foi possível abrir as áreas de fichas e kits.'));
@@ -1837,10 +1795,8 @@ async function loadAdminDashboard({background = false} = {}){
   }
  };
  document.getElementById('salesStaffForm').onsubmit=async e=>{e.preventDefault();const {error}=await supa.rpc('admin_manage_sales_staff',{p_email:document.getElementById('staffEmail').value.trim().toLowerCase(),p_full_name:document.getElementById('staffName').value.trim(),p_active:document.getElementById('staffActive').value==='true',p_max_discount_percent:3});if(error){toast('Não foi possível salvar o acesso: '+error.message);return;}toast('Permissão de vendas atualizada.');await loadAdminDashboard();};
- document.getElementById('storeStockForm').onsubmit=async e=>{e.preventDefault();const {data,error}=await supa.rpc('register_store_stock_movement',{p_store_id:document.getElementById('branchStore').value,p_product_id:document.getElementById('branchProduct').value,p_movement_type:document.getElementById('branchMovement').value,p_quantity:Number(document.getElementById('branchQuantity').value),p_note:document.getElementById('branchNote').value.trim()||null});if(error){toast('Falha ao atualizar estoque da unidade: '+error.message);return;}toast('Estoque da unidade atualizado. Saldo: '+data);await loadAdminDashboard();};
- document.getElementById('stockMovementForm').onsubmit=async e=>{e.preventDefault();const {data,error}=await supa.rpc('register_stock_movement',{p_product_id:document.getElementById('stockProduct').value,p_movement_type:document.getElementById('stockType').value,p_quantity:Number(document.getElementById('stockQuantity').value),p_note:document.getElementById('stockNote').value.trim()||null});if(error){toast('Falha no estoque: '+error.message);return;}toast('Movimentação registrada. Saldo atual: '+data);await loadAdminDashboard();};
  document.getElementById('centralizeProductImages').onclick=async()=>{const button=document.getElementById('centralizeProductImages');button.disabled=true;button.textContent='Centralizando imagens...';const {data,error}=await supa.functions.invoke('centralize-product-images');button.disabled=false;button.textContent='Centralizar fotos já cadastradas';if(error){toast('Não foi possível centralizar as fotos: '+error.message);return;}toast('Imagens centralizadas: '+Number(data?.migrated||0)+' · ignoradas: '+Number(data?.skipped||0));await loadProducts();await loadAdminDashboard();};
- document.getElementById('productForm').onsubmit=async e=>{e.preventDefault();const id=document.getElementById('editProductId').value,name=document.getElementById('pName').value.trim(),imageFile=document.getElementById('pImageFile').files[0];let imageUrl=document.getElementById('pImageUrl').value.trim()||null;const oldValue=Number(document.getElementById('pComparePrice').value)||null;const payload={name,category:document.getElementById('pCategory').value.trim(),country:document.getElementById('pCountry').value.trim()||null,price:Number(document.getElementById('pPrice').value),compare_at_price:oldValue&&oldValue>Number(document.getElementById('pPrice').value)?oldValue:null,description:document.getElementById('pDescription').value.trim(),active:true,updated_at:new Date().toISOString()};await featuresAdminPromise;if(profileEditor)Object.assign(payload,profileEditor.read());if(!name||!payload.category||!Number.isFinite(payload.price)||payload.price<=0){toast('Confira nome, categoria e preço atual.');return;}if(imageFile&&(!['image/jpeg','image/png','image/webp'].includes(imageFile.type)||imageFile.size>8*1024*1024)){toast('A imagem deve ser JPG, PNG ou WEBP e ter até 8 MB.');return;}const result=id?await supa.from('products').update(payload).eq('id',id):await supa.from('products').insert({...payload,id:slugify(name)+'-'+Date.now().toString(36)}).select('id').single();if(result.error){toast('Erro ao salvar produto: '+result.error.message);return;}const productId=id||result.data.id;if(imageFile){const ext=imageFile.type==='image/png'?'png':imageFile.type==='image/webp'?'webp':'jpg',path='products/'+productId+'.'+ext;const {error:uploadError}=await supa.storage.from('product-images').upload(path,imageFile,{upsert:true,contentType:imageFile.type,cacheControl:'31536000'});if(uploadError){toast('Produto salvo, mas falha ao centralizar a imagem: '+uploadError.message);return;}imageUrl=supa.storage.from('product-images').getPublicUrl(path).data.publicUrl;}if(imageUrl!==null){const {error:imageError}=await supa.from('products').update({image_url:imageUrl,image_alt:name,updated_at:new Date().toISOString()}).eq('id',productId);if(imageError){toast('Produto salvo, mas não foi possível atualizar a imagem: '+imageError.message);return;}}const stockResult=await supa.from('inventory').upsert({product_id:productId,quantity:0},{onConflict:'product_id',ignoreDuplicates:true});if(stockResult.error){toast('Produto salvo, mas falhou ao inicializar o estoque: '+stockResult.error.message);return;}const branchSeed=await supa.from('store_inventory').upsert(stores.map(s=>({store_id:s.id,product_id:productId,quantity:0})),{onConflict:'store_id,product_id',ignoreDuplicates:true});if(branchSeed.error){toast('Produto salvo, mas não foi possível inicializar o estoque das unidades: '+branchSeed.error.message);return;}toast('Produto e imagem salvos.');await loadProducts();await loadAdminDashboard();};
+ document.getElementById('productForm').onsubmit=async e=>{e.preventDefault();const id=document.getElementById('editProductId').value,name=document.getElementById('pName').value.trim(),imageFile=document.getElementById('pImageFile').files[0];let imageUrl=document.getElementById('pImageUrl').value.trim()||null;const oldValue=Number(document.getElementById('pComparePrice').value)||null;const payload={name,category:document.getElementById('pCategory').value.trim(),country:document.getElementById('pCountry').value.trim()||null,price:Number(document.getElementById('pPrice').value),compare_at_price:oldValue&&oldValue>Number(document.getElementById('pPrice').value)?oldValue:null,description:document.getElementById('pDescription').value.trim(),active:true,updated_at:new Date().toISOString()};await featuresAdminPromise;if(profileEditor)Object.assign(payload,profileEditor.read());if(!name||!payload.category||!Number.isFinite(payload.price)||payload.price<=0){toast('Confira nome, categoria e preço atual.');return;}if(imageFile&&(!['image/jpeg','image/png','image/webp'].includes(imageFile.type)||imageFile.size>8*1024*1024)){toast('A imagem deve ser JPG, PNG ou WEBP e ter até 8 MB.');return;}const result=id?await supa.from('products').update(payload).eq('id',id):await supa.from('products').insert({...payload,id:slugify(name)+'-'+Date.now().toString(36)}).select('id').single();if(result.error){toast('Erro ao salvar produto: '+result.error.message);return;}const productId=id||result.data.id;if(imageFile){const ext=imageFile.type==='image/png'?'png':imageFile.type==='image/webp'?'webp':'jpg',path='products/'+productId+'.'+ext;const {error:uploadError}=await supa.storage.from('product-images').upload(path,imageFile,{upsert:true,contentType:imageFile.type,cacheControl:'31536000'});if(uploadError){toast('Produto salvo, mas falha ao centralizar a imagem: '+uploadError.message);return;}imageUrl=supa.storage.from('product-images').getPublicUrl(path).data.publicUrl;}if(imageUrl!==null){const {error:imageError}=await supa.from('products').update({image_url:imageUrl,image_alt:name,updated_at:new Date().toISOString()}).eq('id',productId);if(imageError){toast('Produto salvo, mas não foi possível atualizar a imagem: '+imageError.message);return;}}toast('Produto e imagem salvos.');await loadProducts();await loadAdminDashboard();};
  document.getElementById('clearProduct').onclick=()=>{document.getElementById('productForm').reset();document.getElementById('editProductId').value='';document.getElementById('pImageUrl').value='';document.getElementById('pImageFile').value='';profileEditor?.fill({});};
  content.querySelectorAll('[data-edit]').forEach(btn=>btn.onclick=()=>{const p=productRows.find(x=>x.id===btn.dataset.edit);if(!p)return;document.getElementById('editProductId').value=p.id;document.getElementById('pName').value=p.name;const categorySelect=document.getElementById('pCategory'),countrySelect=document.getElementById('pCountry');if(p.category&&!Array.from(categorySelect.options).some(o=>o.value===p.category))categorySelect.add(new Option(p.category,p.category));if(p.country&&!Array.from(countrySelect.options).some(o=>o.value===p.country))countrySelect.add(new Option(p.country,p.country));categorySelect.value=p.category;countrySelect.value=p.country||'';document.getElementById('pPrice').value=p.price;document.getElementById('pComparePrice').value=p.compare_at_price||'';document.getElementById('pDescription').value=p.description||'';document.getElementById('pImageUrl').value=p.image_url||'';document.getElementById('pImageFile').value='';profileEditor?.fill(p);document.getElementById('productForm').scrollIntoView({behavior:'smooth',block:'center'});});
  content.querySelectorAll('[data-toggle]').forEach(btn=>btn.onclick=async()=>{const {error}=await supa.from('products').update({active:btn.dataset.active!=='true',updated_at:new Date().toISOString()}).eq('id',btn.dataset.toggle);if(error){toast('Não foi possível alterar o produto.');return;}await loadProducts();await loadAdminDashboard();});

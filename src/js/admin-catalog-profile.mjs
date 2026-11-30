@@ -1,6 +1,5 @@
 
 import {BODY,STYLE,TYPE,INTENSITY,FOOD,OCCASION,KIT_CATEGORY,GIFT_OCCASION,BUDGET,safeHtml as h,money,profileComplete,generateWineCopy,suggestWineFacts} from './catalog-profile.mjs';
-import {canCompleteGift,giftProducts} from './gift-experience.mjs';
 
 const selects={tipo_vinho:['Tipo',TYPE],corpo:['Corpo',BODY],estilo:['Estilo',STYLE],acidez:['Acidez',INTENSITY],taninos:['Taninos',INTENSITY],categoria_kit:['Categoria do kit',KIT_CATEGORY]};
 const texts={regiao_vinho:'Região',produtor:'Produtor',safra:'Safra',teor_alcoolico:'Teor alcoólico (%)',temperatura_servico:'Temperatura de serviço',potencial_guarda:'Potencial de guarda',madeira:'Tempo em madeira e tipo de barril',amadurecimento:'Outros estágios de maturação',vinificacao:'Vinificação (quando distinta da maturação)',fonte_ficha:'URL HTTPS da ficha técnica',destaque_motivo:'Motivo de destaque',sabor_resumo:'Sensação na boca',perfil_cliente:'Quem costuma gostar',descricao_curta:'Descrição curta'};
@@ -11,11 +10,11 @@ const pickOptions=(dictionary)=>Object.entries(dictionary).map(([k,v])=>`<option
 const wineKeys=['tipo_vinho','corpo','estilo','acidez','taninos','uvas','regiao_vinho','safra','produtor','aromas','sabor_resumo','temperatura_servico','potencial_guarda','perfil_cliente'];
 const isWine=p=>p.tipo_vinho||/vinho|espumante|champagne/.test((p.category||'').toLowerCase());
 
-export function mountCatalogAdmin({supa,productRows,orders,areas,content,toast,refresh,stores}){
+export function mountCatalogAdmin({supa,productRows,orders,areas,content,toast,refresh}){
   const productForm=content.querySelector('#productForm');
   const fields=document.createElement('details');
   fields.className='profile-editor';
-  fields.innerHTML=`<summary>Ficha, harmonização e Kit Presente</summary><p>Preencha a ficha para o vinho aparecer no Sommelier quando houver estoque.</p>
+  fields.innerHTML=`<summary>Ficha, harmonização e Kit Presente</summary><p>Preencha a ficha para o vinho aparecer no Sommelier quando a ficha estiver completa.</p>
     <div class="admin-form-grid">${Object.entries(selects).map(([key,[label,values]])=>`<label>${label}<select data-profile="${key}"><option value="">Selecione</option>${pickOptions(values)}</select></label>`).join('')}
     ${Object.entries(texts).map(([key,label])=>`<label>${label}<input data-profile="${key}" ${key==='safra'?'type="number" min="1800" max="2100"':key==='teor_alcoolico'?'type="number" min="0" max="99.9" step=".1"':key==='fonte_ficha'?'type="url" pattern="https://[^\\s]+" maxlength="500"':'maxlength="'+(key==='descricao_curta'?140:key==='destaque_motivo'?180:220)+'"'}></label>`).join('')}
     ${Object.entries(listInputs).map(([key,label])=>`<label>${label}<input data-profile="${key}" maxlength="250" placeholder="Separe por vírgulas"></label>`).join('')}</div>
@@ -160,25 +159,19 @@ export function mountCatalogAdmin({supa,productRows,orders,areas,content,toast,r
   async function renderGifts(){
     const area=areas.gifts;
     area.innerHTML='<section class="admin-section"><h2>Kits Presente</h2><p role="status">Carregando embalagens, kits e pedidos…</p></section>';
-    const [presets,settings,giftOrders,availability]=await Promise.all([
+    const [presets,settings,giftOrders]=await Promise.all([
       supa.from('gift_kit_presets').select('*').order('id'),
       supa.from('gift_kit_settings').select('*').maybeSingle(),
       supa.from('orders').select('id,status,payment_status,gift_kits,created_at').neq('gift_kits','[]').order('created_at',{ascending:false}).limit(1000),
-      supa.rpc('catalog_profile_availability'),
     ]);
     if(!area.isConnected)return;
     if(presets.error||settings.error){area.querySelector('p').textContent='Não foi possível consultar os kits.';return;}
     const packages=productRows.filter(p=>p.categoria_kit==='embalagem');
     const eligible=productRows.filter(p=>p.elegivel_kit&&p.active);
-    const catalog={products:eligible,...availability.data};
-    const eligibleWines=eligible.filter(p=>p.categoria_kit==='vinho'&&p.tipo_vinho);
-    const stockedPackages=availability.error?[]:giftProducts(catalog,'embalagem');
-    const ready=availability.error?false:giftProducts(catalog,'vinho').some(wine=>canCompleteGift(catalog,[wine.id],stockedPackages));
-    const setupNote=availability.error?'Não foi possível consultar a disponibilidade.':
-      ready?'A montagem online tem vinho e embalagem com saldo na mesma unidade.':
-      !eligibleWines.length?'Marque ao menos um produto como elegível ao kit, na categoria Vinho, e preencha o tipo de vinho.':
-      !packages.some(p=>p.active&&p.elegivel_kit)?'Cadastre uma embalagem abaixo.':
-      'Registre saldo de um vinho e de uma embalagem na mesma unidade em Galpão e estoques.';
+    const hasWine=eligible.some(p=>p.categoria_kit==='vinho'&&p.tipo_vinho);
+    const hasPackage=eligible.some(p=>p.categoria_kit==='embalagem');
+    const setupNote=!hasWine?'Marque um vinho como elegível ao kit e preencha o tipo de vinho.':
+      !hasPackage?'Cadastre uma embalagem abaixo.':'Os clientes podem combinar vinhos e embalagens publicados.';
     const list=(giftOrders.error?orders:giftOrders.data||[]).flatMap(o=>(o.gift_kits||[]).map(kit=>({order:o,kit})));
     const valid=list.filter(({order})=>order.status!=='cancelled'&&order.payment_status==='paid');
     const counts=new Map();
@@ -190,8 +183,7 @@ export function mountCatalogAdmin({supa,productRows,orders,areas,content,toast,r
       <label>Cadastro<select name="id"><option value="">Nova embalagem</option>${packages.map(p=>`<option value="${h(p.id)}">${h(p.name)}</option>`).join('')}</select></label>
       <label>Nome<input name="name" required maxlength="100" placeholder="Ex.: Caixa clássica"></label>
       <label>Preço (R$)<input type="number" name="price" min=".01" step=".01" required></label><label>Foto (URL)<input name="image" type="url" required></label>
-      <label>Unidade para ajuste<select name="store"><option value="">Sem ajuste de estoque</option>${stores.filter(s=>s.active).map(s=>`<option value="${h(s.id)}">${h(s.name)}</option>`).join('')}</select></label>
-      <label>Saldo nessa unidade<input name="quantity" type="number" min="0" step="1"></label></div><button type="submit" class="admin-primary">Salvar embalagem</button></form></section>
+</div><button type="submit" class="admin-primary">Salvar embalagem</button></form></section>
       <section class="admin-section"><h2>Kits prontos</h2><p>Selecione um vinho, uma embalagem e os complementos. O preço fechado vale para a combinação cadastrada.</p>
       <form class="admin-form" id="giftPresetForm"><label>Kit<select name="id">${(presets.data||[]).map(p=>`<option value="${h(p.id)}">${h(p.name)}</option>`).join('')}</select></label>
       <label>Componentes<select name="products" multiple size="9">${eligible.map(p=>`<option value="${h(p.id)}">${h(KIT_CATEGORY[p.categoria_kit])} · ${h(p.name)}</option>`).join('')}</select></label>
@@ -210,15 +202,10 @@ export function mountCatalogAdmin({supa,productRows,orders,areas,content,toast,r
       e.preventDefault();
       const fd=new FormData(pkg),name=String(fd.get('name')).trim(),image=String(fd.get('image')).trim();
       const id=fd.get('id')||'embalagem-'+crypto.randomUUID();
-      const store=fd.get('store'),qty=fd.get('quantity');
-      if(!/^https:\/\/[^ ]+/i.test(image)||!name||store&&qty===''){toast('Confira nome, foto HTTPS e saldo.');return;}
+      if(!/^https:\/\/[^ ]+/i.test(image)||!name){toast('Confira o nome e a foto HTTPS.');return;}
       const payload={name,category:'Embalagens para presente',categoria_kit:'embalagem',elegivel_kit:true,active:true,price:Number(fd.get('price')),image_url:image,image_alt:name,updated_at:new Date().toISOString()};
       const result=fd.get('id')?await supa.from('products').update(payload).eq('id',id):await supa.from('products').insert({id,...payload});
       if(result.error){toast(result.error.message);return;}
-      if(store){
-        const {error}=await supa.rpc('register_store_stock_movement',{p_store_id:store,p_product_id:id,p_movement_type:'ajuste',p_quantity:Number(qty),p_note:'Saldo da embalagem para presente'});
-        if(error){toast('Embalagem salva, mas o saldo não foi atualizado. '+error.message);await refresh();return;}
-      }
       toast('Embalagem salva.');await refresh();
     };
     const preset=area.querySelector('#giftPresetForm'),loadPreset=()=>{
