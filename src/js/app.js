@@ -125,7 +125,7 @@ let recoveryCallback = readRecoveryReturn(new URL(location.href));
 const recoveryReturn = Boolean(recoveryCallback);
 let recoveryOpen = recoveryReturn;
 let recoveryStarting = recoveryReturn;
-const dedicatedSalesSession = !recoveryReturn && new URLSearchParams(location.search).get('vendas') === '1';
+const dedicatedSalesSession = !recoveryReturn && new URLSearchParams(location.search).get('vendas') === '1' && history.state?.salesFromAccount !== true;
 if (recoveryReturn) history.replaceState(history.state, '', '/');
 
 function salesAuthStorage(){
@@ -1132,7 +1132,7 @@ async function openSalesPanel(fromRoute=false){
  const salesTitle=document.querySelector('.admin-title-row h1'),salesSubtitle=document.querySelector('.admin-title-row p');if(salesTitle)salesTitle.textContent='Central de atendimento';if(salesSubtitle)salesSubtitle.textContent='Consulte produtos, monte orçamentos e registre pedidos diretamente no financeiro da loja.';document.getElementById('adminRefresh').style.display='none';
  document.getElementById('adminIdentity').textContent=session.user.email||'Atendimento';
  document.getElementById('adminContent').innerHTML='<p>Preparando o lançamento de vendas...</p>';
- if(!fromRoute){const p=new URLSearchParams(location.search);p.delete('admin');p.set('vendas','1');history.pushState({sales:true},'',location.pathname+'?'+p.toString());}
+ if(!fromRoute){const p=new URLSearchParams(location.search);p.delete('admin');p.set('vendas','1');history.pushState({sales:true,salesFromAccount:!dedicatedSalesSession},'',location.pathname+'?'+p.toString());}
  await renderSalesWorkspace();
 }
 async function renderSalesWorkspace(){
@@ -1782,7 +1782,7 @@ async function loadAdminDashboard({background = false} = {}){
  content.querySelector('#adminOrderFilter').onchange=()=>applyAdminOrderFilter(content);
 }
 adminOpenButton.onclick=()=>openAdminPanel();
-salesOpenButton.onclick=()=>dedicatedSalesSession?openSalesPanel():window.open('/?vendas=1','_blank','noopener');
+salesOpenButton.onclick=()=>openSalesPanel();
 document.getElementById('adminBackToStore').onclick=closeAdminPage;
 document.getElementById('adminBackToStore').textContent='← Voltar';
 document.getElementById('adminRefresh').onclick=loadAdminDashboard;

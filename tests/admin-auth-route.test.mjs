@@ -54,3 +54,43 @@ test('a inicialização das promoções permite abrir e alternar as áreas do AD
   button.onclick();
   assert.equal(orders.hidden,true);
 });
+
+
+test('o acesso a vendas pelo perfil usa a sessão da aba e mantém a guarda da RPC', async () => {
+  const handler = app.match(/^salesOpenButton\.onclick=.*;$/m)?.[0];
+  assert.ok(handler);
+  let calls = 0;
+  const button = {};
+  runInNewContext(handler, {
+    salesOpenButton: button,
+    openSalesPanel: async () => { calls++; },
+    window: {open() { throw Error('Abriu outra aba sem a sessão do perfil'); }},
+    dedicatedSalesSession: false
+  });
+  await button.onclick();
+  assert.equal(calls, 1);
+
+  const open = app.slice(app.indexOf('async function openSalesPanel('),
+    app.indexOf('async function renderSalesWorkspace('));
+  const checked = [];
+  const outcome = runInNewContext(open + '\nopenSalesPanel();', {
+    recoveryOpen: false, refreshAuth: async () => ({user: {id:'fixture'}}),
+    mfaChallenge: {isOpen: () => false}, mfaEnrollmentUserId: null,
+    supa: {rpc(name) { checked.push(name); return {data:false}; }},
+    toast() {}
+  });
+  await outcome;
+  assert.deepEqual(checked, ['is_sales_staff']);
+});
+
+
+test('recarregar vendas conserva a origem da sessão e uma aba nova continua isolada', () => {
+  const source = app.match(/^const dedicatedSalesSession = .*;$/m)?.[0];
+  assert.ok(source);
+  const dedicated = state => runInNewContext(source + '\ndedicatedSalesSession', {
+    recoveryReturn: false, location: {search:'?vendas=1'}, URLSearchParams, history:{state}
+  });
+  assert.equal(dedicated(null), true);
+  assert.equal(dedicated({salesFromAccount:true}), false);
+  assert.match(app, /pushState\(\{sales:true,salesFromAccount:!dedicatedSalesSession\}/);
+});
