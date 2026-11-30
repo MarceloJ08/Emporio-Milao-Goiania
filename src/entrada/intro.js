@@ -22,7 +22,9 @@ async function playEntrance() {
   if (!boot || root.dataset.signature !== 'waiting') return;
   if (!window.gsap?.timeline) return boot.finish('unsupported');
   const photo = stage.querySelector('picture img');
-  const mark = storefront.querySelector('.emporio-brand-image');
+  // Use the full-size bitmap directly, independent of the header SVG's layout size.
+  const mark = new Image();
+  mark.src = new URL('./assets/assinatura-milao.webp', import.meta.url).href;
   const room = storefront.querySelector('.cellar-gallery-light');
   const session = new AbortController();
   const { signal } = session;

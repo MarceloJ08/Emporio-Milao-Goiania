@@ -38,7 +38,8 @@ export async function prepareFilm(canvas, photo, mark, room, portrait, signal) {
   signal.throwIfAborted();
   if (!gl.getProgramParameter(program,gl.LINK_STATUS)) throw new Error('shader-unavailable');
   const mesh = buildEntrance(canvas.clientWidth,canvas.clientHeight,photo,portrait);
-  const dpr = Math.min(devicePixelRatio, 2, Math.sqrt(1900000 / (mesh.width*mesh.height)));
+  const pixelBudget = portrait ? 2600000 : 1900000;
+  const dpr = Math.min(devicePixelRatio, portrait ? 3 : 2, Math.sqrt(pixelBudget / (mesh.width * mesh.height)));
   canvas.width = Math.round(mesh.width*dpr);
   canvas.height = Math.round(mesh.height*dpr);
   gl.viewport(0,0,canvas.width,canvas.height);

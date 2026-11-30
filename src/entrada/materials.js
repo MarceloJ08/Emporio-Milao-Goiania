@@ -42,12 +42,12 @@ flat in float angle;
 out vec4 color;
 
 vec3 signedWood(vec3 wood, vec2 p) {
-  if (min(p.x, p.y) < -0.005 || max(p.x, p.y) > 1.005) return wood;
+  if (min(p.x, p.y) < 0.0 || max(p.x, p.y) > 1.0) return wood;
   vec4 metal = texture(hallmark, p);
   vec2 texel = 1.0 / vec2(textureSize(hallmark, 0));
   float upper = texture(hallmark, p - texel * 1.2).a;
   float lower = texture(hallmark, p + texel).a;
-  float seat = texture(hallmark, p - texel * vec2(1., 2.6)).a;
+  float seat = texture(hallmark, p - texel * vec2(1., 1.8)).a;
   // A broad area light lifts the entire casting. The narrow reflection passes over it later.
   vec3 alloy = metal.rgb / max(metal.a, .002);
   float brightness = dot(alloy, vec3(.30,.56,.14));
@@ -61,7 +61,7 @@ vec3 signedWood(vec3 wood, vec2 p) {
   vec3 relief = vec3(1., .84, .56) * ((lower-upper)*.30 + facet*softbox*.23 + filament*.37);
   float satin = .84 + .14*cos(p.y*6.8-p.x*2.5) + .12*facet;
   vec3 castGold = alloy*satin*(.84+.16*cos(angle)) + relief;
-  wood *= 1.0 - .31 * seat * exposure;
+  wood *= 1.0 - .18 * seat * exposure;
   return mix(wood, castGold, metal.a * exposure);
 }
 
