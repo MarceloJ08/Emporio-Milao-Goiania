@@ -301,8 +301,13 @@ async function persistCart(){
   }
   return true;
 }
-function showAdminWelcomeNotification(){
-  const key='milao_admin_welcome_'+(currentUser?.id||'');
+function showAdminWelcomeNotification(userId){
+  if (!userId || currentUser?.id !== userId || !isAdminDashboardOpen()) return;
+  if (document.documentElement.dataset.signature) {
+    document.addEventListener('signature:finished', () => showAdminWelcomeNotification(userId), { once: true });
+    return;
+  }
+  const key='milao_admin_welcome_'+userId;
   try{if(sessionStorage.getItem(key))return;sessionStorage.setItem(key,'1');}catch(_){}
   let layer=document.getElementById('adminWelcomeNotice');
   if(!layer){
@@ -316,7 +321,16 @@ function showAdminWelcomeNotification(){
   requestAnimationFrame(()=>layer.classList.add('is-visible'));
   window.setTimeout(()=>layer.classList.remove('is-visible'),5600);
 }
-async function refreshAuth(){
+let authRefreshQueue = Promise.resolve();
+
+function refreshAuth(){
+  // Login and the SDK auth callback can both run during the same transition.
+  const refresh = authRefreshQueue.then(updateAuthState);
+  authRefreshQueue = refresh.catch(() => {});
+  return refresh;
+}
+
+async function updateAuthState(){
   if (recoveryOpen) return;
   const assurance = await readAssurance(supa.auth);
   if (recoveryOpen) return;
@@ -382,7 +396,6 @@ async function refreshAuth(){
     if(salesError)console.error('Falha ao verificar permissão de vendas:',salesError);
     const {data:profile,error:profileError}=await supa.from('profiles').select('full_name,email,phone,avatar_url,delivery_address').eq('id',currentUser.id).maybeSingle();
     if(!profileError)currentProfile=profile||{};
-    if(changed&&isAdmin)showAdminWelcomeNotification();
     const name=currentProfile?.full_name||currentUser.user_metadata?.full_name||currentUser.email||'cliente';
     document.getElementById('accountStatus').textContent='Olá, '+name+'. Seus dados e pedidos estão vinculados a esta conta.';document.getElementById('accountBtn').textContent='Minha conta';
     document.getElementById('accountLogin').style.display='none';
@@ -898,7 +911,7 @@ async function finishLogin() {
   window.scrollTo({ top: 0, behavior: 'smooth' });
   const params = new URLSearchParams(location.search);
   if (params.get('vendas') === '1') await openSalesPanel(true);
-  else if (params.get('admin') === '1' && isAdmin) await openAdminPanel(true);
+  else if (params.get('admin') === '1') await openAdminPanel(true);
 }
 
 const requestReset = document.getElementById('forgotPasswordForm');
@@ -1118,25 +1131,75 @@ function closeAdminPage(){
  document.body.classList.remove('admin-mode','sales-mode');document.getElementById('adminPage').hidden=true;document.getElementById('adminRefresh').style.display='';const salesTitle=document.querySelector('.admin-title-row h1'),salesSubtitle=document.querySelector('.admin-title-row p');if(salesTitle)salesTitle.textContent='Painel administrativo';if(salesSubtitle)salesSubtitle.textContent='Visão financeira, pedidos e pagamentos.';
  const p=new URLSearchParams(location.search);p.delete('admin');p.delete('vendas');history.pushState({},'',location.pathname+(p.toString()?'?'+p.toString():'')+location.hash);
 }
-async function openAdminPanel(fromRoute=false){
- if(recoveryOpen)return;
- const session = await refreshAuth();
- if(mfaChallenge.isOpen() || mfaEnrollmentUserId)return;
- if(!session?.user){toast('Entre com a conta administrativa para continuar.');document.getElementById('accountModal').classList.add('open');return;}
- const {data:allowed,error}=await supa.rpc('is_admin');isAdmin=!error&&allowed===true;
- if(!isAdmin){toast(error?'Não foi possível validar o acesso.':'Esta conta não possui permissão administrativa.');return;}
- document.getElementById('accountModal').classList.remove('open');
- document.body.classList.add('admin-mode');document.getElementById('adminPage').hidden=false;
- if(!fromRoute){const p=new URLSearchParams(location.search);p.delete('vendas');p.set('admin','1');history.pushState({admin:true},'',location.pathname+'?'+p.toString());}
- document.getElementById('adminIdentity').textContent=session.user.email||'Administrador';await loadAdminDashboard();
+let adminPanelOpening;
+
+function openAdminPanel(fromRoute = false, verifiedSession) {
+ if (recoveryOpen || isAdminDashboardOpen()) return;
+ if (!fromRoute && new URLSearchParams(location.search).get('admin') !== '1') {
+   const params = new URLSearchParams(location.search);
+   params.delete('vendas');
+   params.set('admin', '1');
+   history.pushState({admin:true}, '', location.pathname + '?' + params + location.hash);
+ }
+ if (!adminPanelOpening) {
+   adminPanelOpening = showAdminPanel(verifiedSession).catch(() => {
+     toast('Não foi possível abrir o painel administrativo. Verifique a conexão e tente novamente.');
+   }).finally(() => {
+     adminPanelOpening = null;
+   });
+ }
+ return adminPanelOpening;
 }
 
-async function openSalesPanel(fromRoute=false){
- if(recoveryOpen)return;
- const session = await refreshAuth();
+async function showAdminPanel(verifiedSession) {
+ const session = verifiedSession === undefined ? await refreshAuth() : verifiedSession;
+ if (recoveryOpen || new URLSearchParams(location.search).get('admin') !== '1') return;
+ if (mfaChallenge.isOpen() || mfaEnrollmentUserId) return;
+ if (!session?.user) {
+   document.getElementById('accountModal').classList.add('open');
+   toast('Entre com a conta administrativa para continuar.');
+   return;
+ }
+ const {data:allowed,error} = await supa.rpc('is_admin');
+ if (recoveryOpen || mfaChallenge.isOpen() || mfaEnrollmentUserId || currentUser?.id !== session.user.id
+   || new URLSearchParams(location.search).get('admin') !== '1') return;
+ if (error || allowed !== true) {
+   toast(error ? 'Não foi possível validar o acesso.' : 'Esta conta não possui permissão administrativa.');
+   return;
+ }
+ isAdmin = true;
+ stopAdminRefresh();
+ document.getElementById('accountModal').classList.remove('open');
+ document.body.classList.remove('sales-mode');
+ document.body.classList.add('admin-mode');
+ document.getElementById('adminPage').hidden = false;
+ document.getElementById('adminRefresh').style.display = '';
+ document.querySelector('.admin-title-row h1').textContent = 'Painel administrativo';
+ document.querySelector('.admin-title-row p').textContent = 'Visão financeira, pedidos e pagamentos.';
+ document.getElementById('adminIdentity').textContent = session.user.email || 'Administrador';
+ window.scrollTo({top: 0, behavior: 'instant'});
+ await loadAdminDashboard();
+}
+
+let salesPanelOpening;
+
+function openSalesPanel(fromRoute=false, verifiedSession){
+ if(recoveryOpen || document.body.classList.contains('sales-mode'))return;
+ if (!salesPanelOpening) {
+   salesPanelOpening = showSalesPanel(fromRoute, verifiedSession).finally(() => {
+     salesPanelOpening = null;
+   });
+ }
+ return salesPanelOpening;
+}
+
+async function showSalesPanel(fromRoute, verifiedSession){
+ const session = verifiedSession === undefined ? await refreshAuth() : verifiedSession;
  if(mfaChallenge.isOpen() || mfaEnrollmentUserId)return;
  if(!session?.user){document.getElementById('accountModal').classList.add('open');toast('Entre com o e-mail autorizado pela administração para lançar vendas.');return;}
  const {data:allowed,error}=await supa.rpc('is_sales_staff');
+ if(recoveryOpen || mfaChallenge.isOpen() || mfaEnrollmentUserId || currentUser?.id!==session.user.id)return;
+ if(fromRoute && new URLSearchParams(location.search).get('vendas')!=='1')return;
  if(error||allowed!==true){toast('Este e-mail não possui acesso ao lançamento de vendas. Solicite liberação ao administrador.');return;}
  document.getElementById('accountModal').classList.remove('open');
  stopAdminRefresh();
@@ -1792,6 +1855,7 @@ async function loadAdminDashboard({background = false} = {}){
  content.querySelectorAll('[data-toggle]').forEach(btn=>btn.onclick=async()=>{const {error}=await supa.from('products').update({active:btn.dataset.active!=='true',updated_at:new Date().toISOString()}).eq('id',btn.dataset.toggle);if(error){toast('Não foi possível alterar o produto.');return;}await loadProducts();await loadAdminDashboard();});
  content.querySelector('#adminOrderSearch').oninput=()=>applyAdminOrderFilter(content);
  content.querySelector('#adminOrderFilter').onchange=()=>applyAdminOrderFilter(content);
+ showAdminWelcomeNotification(currentUser?.id);
 }
 adminOpenButton.onclick=()=>openAdminPanel();
 salesOpenButton.onclick=()=>openSalesPanel();
@@ -1855,8 +1919,18 @@ document.getElementById('avatarForm').onsubmit=async e=>{
 
 
 async function initSupabase(){
-  supa.auth.onAuthStateChange(() => {
-    setTimeout(() => refreshAuth().catch(() => {}), 0);
+  supa.auth.onAuthStateChange(event => {
+    if (event === 'INITIAL_SESSION') return;
+    setTimeout(async () => {
+      try {
+        const session = await refreshAuth();
+        if (session && event === 'SIGNED_IN' && new URLSearchParams(location.search).get('vendas') === '1') {
+          await openSalesPanel(true, session);
+        }
+      } catch (error) {
+        console.error('Falha ao atualizar a sessão:', error);
+      }
+    }, 0);
   });
   if (recoveryReturn) {
     const callback = recoveryCallback;
@@ -1893,11 +1967,11 @@ async function initSupabase(){
     else showRecoveryFailure(failure);
     return;
   }
-  await refreshAuth();
+  const session = await refreshAuth();
   if (mfaChallenge.isOpen() || mfaEnrollmentUserId) return;
   signupConfirmation.initial();
-  if(new URLSearchParams(location.search).get('vendas')==='1'){await openSalesPanel(true);return;}
-  if(new URLSearchParams(location.search).get('admin')==='1') await openAdminPanel(true);
+  if(new URLSearchParams(location.search).get('vendas')==='1'){await openSalesPanel(true, session);return;}
+  if(new URLSearchParams(location.search).get('admin')==='1') await openAdminPanel(true, session);
 }
 
 
