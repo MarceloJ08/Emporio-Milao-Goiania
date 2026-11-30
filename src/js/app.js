@@ -1884,7 +1884,7 @@ async function initSupabase(){
   if (mfaChallenge.isOpen() || mfaEnrollmentUserId) return;
   signupConfirmation.initial();
   if(new URLSearchParams(location.search).get('vendas')==='1'){await openSalesPanel(true);return;}
-  if(new URLSearchParams(location.search).get('admin')==='1'){if(isAdmin){document.body.classList.add('admin-mode');document.getElementById('adminPage').hidden=false;await loadAdminDashboard();}else{history.replaceState({},'',location.pathname);document.getElementById('accountModal').classList.add('open');toast('Entre com uma conta autorizada para acessar o ADM.');}}
+  if(new URLSearchParams(location.search).get('admin')==='1') await openAdminPanel(true);
 }
 
 
