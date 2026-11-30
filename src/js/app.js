@@ -1177,7 +1177,10 @@ async function showAdminPanel(verifiedSession) {
  document.querySelector('.admin-title-row h1').textContent = 'Painel administrativo';
  document.querySelector('.admin-title-row p').textContent = 'Visão financeira, pedidos e pagamentos.';
  document.getElementById('adminIdentity').textContent = session.user.email || 'Administrador';
- window.scrollTo({top: 0, behavior: 'instant'});
+ document.getElementById('adminPage').scrollIntoView({
+   behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+   block: 'start'
+ });
  await loadAdminDashboard();
 }
 
