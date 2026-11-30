@@ -301,8 +301,13 @@ async function persistCart(){
   }
   return true;
 }
-function showAdminWelcomeNotification(){
-  const key='milao_admin_welcome_'+(currentUser?.id||'');
+function showAdminWelcomeNotification(userId){
+  if (!userId || currentUser?.id !== userId || !isAdminDashboardOpen()) return;
+  if (document.documentElement.dataset.signature) {
+    document.addEventListener('signature:finished', () => showAdminWelcomeNotification(userId), { once: true });
+    return;
+  }
+  const key='milao_admin_welcome_'+userId;
   try{if(sessionStorage.getItem(key))return;sessionStorage.setItem(key,'1');}catch(_){}
   let layer=document.getElementById('adminWelcomeNotice');
   if(!layer){
@@ -391,7 +396,6 @@ async function updateAuthState(){
     if(salesError)console.error('Falha ao verificar permissão de vendas:',salesError);
     const {data:profile,error:profileError}=await supa.from('profiles').select('full_name,email,phone,avatar_url,delivery_address').eq('id',currentUser.id).maybeSingle();
     if(!profileError)currentProfile=profile||{};
-    if(changed&&isAdmin)showAdminWelcomeNotification();
     const name=currentProfile?.full_name||currentUser.user_metadata?.full_name||currentUser.email||'cliente';
     document.getElementById('accountStatus').textContent='Olá, '+name+'. Seus dados e pedidos estão vinculados a esta conta.';document.getElementById('accountBtn').textContent='Minha conta';
     document.getElementById('accountLogin').style.display='none';
@@ -1851,6 +1855,7 @@ async function loadAdminDashboard({background = false} = {}){
  content.querySelectorAll('[data-toggle]').forEach(btn=>btn.onclick=async()=>{const {error}=await supa.from('products').update({active:btn.dataset.active!=='true',updated_at:new Date().toISOString()}).eq('id',btn.dataset.toggle);if(error){toast('Não foi possível alterar o produto.');return;}await loadProducts();await loadAdminDashboard();});
  content.querySelector('#adminOrderSearch').oninput=()=>applyAdminOrderFilter(content);
  content.querySelector('#adminOrderFilter').onchange=()=>applyAdminOrderFilter(content);
+ showAdminWelcomeNotification(currentUser?.id);
 }
 adminOpenButton.onclick=()=>openAdminPanel();
 salesOpenButton.onclick=()=>openSalesPanel();
