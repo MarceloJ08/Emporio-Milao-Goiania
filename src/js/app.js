@@ -316,7 +316,16 @@ function showAdminWelcomeNotification(){
   requestAnimationFrame(()=>layer.classList.add('is-visible'));
   window.setTimeout(()=>layer.classList.remove('is-visible'),5600);
 }
-async function refreshAuth(){
+let authRefreshQueue = Promise.resolve();
+
+function refreshAuth(){
+  // Login and the SDK auth callback can both run during the same transition.
+  const refresh = authRefreshQueue.then(updateAuthState);
+  authRefreshQueue = refresh.catch(() => {});
+  return refresh;
+}
+
+async function updateAuthState(){
   if (recoveryOpen) return;
   const assurance = await readAssurance(supa.auth);
   if (recoveryOpen) return;
@@ -1131,12 +1140,25 @@ async function openAdminPanel(fromRoute=false){
  document.getElementById('adminIdentity').textContent=session.user.email||'Administrador';await loadAdminDashboard();
 }
 
-async function openSalesPanel(fromRoute=false){
- if(recoveryOpen)return;
- const session = await refreshAuth();
+let salesPanelOpening;
+
+function openSalesPanel(fromRoute=false, verifiedSession){
+ if(recoveryOpen || document.body.classList.contains('sales-mode'))return;
+ if (!salesPanelOpening) {
+   salesPanelOpening = showSalesPanel(fromRoute, verifiedSession).finally(() => {
+     salesPanelOpening = null;
+   });
+ }
+ return salesPanelOpening;
+}
+
+async function showSalesPanel(fromRoute, verifiedSession){
+ const session = verifiedSession === undefined ? await refreshAuth() : verifiedSession;
  if(mfaChallenge.isOpen() || mfaEnrollmentUserId)return;
  if(!session?.user){document.getElementById('accountModal').classList.add('open');toast('Entre com o e-mail autorizado pela administração para lançar vendas.');return;}
  const {data:allowed,error}=await supa.rpc('is_sales_staff');
+ if(recoveryOpen || mfaChallenge.isOpen() || mfaEnrollmentUserId || currentUser?.id!==session.user.id)return;
+ if(fromRoute && new URLSearchParams(location.search).get('vendas')!=='1')return;
  if(error||allowed!==true){toast('Este e-mail não possui acesso ao lançamento de vendas. Solicite liberação ao administrador.');return;}
  document.getElementById('accountModal').classList.remove('open');
  stopAdminRefresh();
@@ -1855,8 +1877,18 @@ document.getElementById('avatarForm').onsubmit=async e=>{
 
 
 async function initSupabase(){
-  supa.auth.onAuthStateChange(() => {
-    setTimeout(() => refreshAuth().catch(() => {}), 0);
+  supa.auth.onAuthStateChange(event => {
+    if (event === 'INITIAL_SESSION') return;
+    setTimeout(async () => {
+      try {
+        const session = await refreshAuth();
+        if (session && event === 'SIGNED_IN' && new URLSearchParams(location.search).get('vendas') === '1') {
+          await openSalesPanel(true, session);
+        }
+      } catch (error) {
+        console.error('Falha ao atualizar a sessão:', error);
+      }
+    }, 0);
   });
   if (recoveryReturn) {
     const callback = recoveryCallback;
@@ -1893,10 +1925,10 @@ async function initSupabase(){
     else showRecoveryFailure(failure);
     return;
   }
-  await refreshAuth();
+  const session = await refreshAuth();
   if (mfaChallenge.isOpen() || mfaEnrollmentUserId) return;
   signupConfirmation.initial();
-  if(new URLSearchParams(location.search).get('vendas')==='1'){await openSalesPanel(true);return;}
+  if(new URLSearchParams(location.search).get('vendas')==='1'){await openSalesPanel(true, session);return;}
   if(new URLSearchParams(location.search).get('admin')==='1') await openAdminPanel(true);
 }
 
