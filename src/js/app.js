@@ -1262,7 +1262,6 @@ async function renderSalesWorkspace(){
  if(!itemsCatalog.length){root.innerHTML='<div class="admin-empty">Publique produtos antes de lançar vendas.</div>';return;}
  let lines=[];
  let selectedLine = null;
- let receiptOrderId = null;
  root.innerHTML = `
    <form id="assistedSaleForm" class="sale-desk admin-form">
      <div class="sale-session"><label>Assistente<select id="saleAssistant" required><option value="">Selecione seu nome</option>${assistantNames.map(name=>'<option>'+name+'</option>').join('')}</select></label><p>O nome acompanha os pedidos deste caixa.</p></div>
@@ -1291,7 +1290,6 @@ async function renderSalesWorkspace(){
          <button type="button" data-sale-key="F6"><kbd>F6</kbd> Excluir produto</button>
          <button type="button" data-sale-key="F7"><kbd>F7</kbd> Retirar quantidade</button>
          <button type="button" data-sale-focus="saleCustomer"><kbd>F8</kbd> Fechar venda</button>
-         <button type="button" id="salePrint" aria-keyshortcuts="F9" disabled><kbd>F9</kbd> Imprimir cupom</button>
          <button type="button" data-sale-key="F10"><kbd>F10</kbd> Pedidos e cupons</button>
          <button type="button" data-sale-key="F3"><kbd>F3</kbd> Cancelar compra</button>
        </nav>
@@ -1419,13 +1417,9 @@ async function renderSalesWorkspace(){
   const {data,error}=result;
   if(error){toast('Venda não registrada: '+error.message);return;}
   if(!saleForm.isConnected)return;
-  receiptOrderId = data;
-  printButton.disabled = false;
-  printButton.focus();
-  toast('Venda registrada! Pedido #'+String(data).slice(0,8)+'.');resetSale();await loadMySales();
+  toast('Venda registrada! Pedido #'+String(data).slice(0,8)+'.');resetSale();focusSaleField('saleProductSearch');await loadMySales();
  };
  const commands = root.querySelector('.sale-commands');
- const printButton = document.getElementById('salePrint');
  const printOrder = async (id, button) => {
    button.disabled = true;
    try {
@@ -1440,11 +1434,6 @@ async function renderSalesWorkspace(){
  document.getElementById('mySalesList').onclick = event => {
    const button = event.target.closest('[data-sale-receipt]');
    if (button) printOrder(button.dataset.saleReceipt, button);
- };
- printButton.onclick = async () => {
-   if (lines.length) { toast('Feche a venda atual antes de imprimir o cupom.'); return; }
-   if (!receiptOrderId || printButton.disabled) return;
-   await printOrder(receiptOrderId, printButton);
  };
  const focusSaleField = id => {
    const input = document.getElementById(id);
@@ -1516,10 +1505,6 @@ async function renderSalesWorkspace(){
    if (actionButtons.has(event.key)) {
      event.preventDefault();
      if (!event.repeat) actionButtons.get(event.key).click();
-   } else if (event.key === 'F9') {
-     event.preventDefault();
-     if (!receiptOrderId) toast('Registre a venda para imprimir o cupom.');
-     else if (!event.repeat) printButton.click();
    } else if (event.key==='F8') {
      event.preventDefault();
      openCheckout();
