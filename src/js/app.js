@@ -4,7 +4,7 @@ import { setupSignupConfirmation, signupReturnFrom } from './signup-confirmation
 
 import { readAssurance, setupMfaChallenge, setupMfaSettings } from './mfa.mjs';
 import { captchaErrorMessage, requestCaptcha } from './turnstile.mjs';
-import { printSaleReceipt } from './sale-receipt.mjs?v=terminal-20261201';
+import { printSaleReceipt } from './sale-receipt.mjs?v=cupom-termico-20261201';
 import { salesOrderStatus, salesPaymentStatus } from './sales-feedback.mjs';
 import { hasPendingSaleOperation, registerSaleOperation } from './sale-operation.mjs';
 import { PROFILE_FIELDS, GIFT_OCCASION } from './catalog-profile.mjs';

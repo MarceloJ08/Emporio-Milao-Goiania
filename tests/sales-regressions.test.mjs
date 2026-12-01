@@ -29,7 +29,7 @@ test('histórico separa estados, preserva total e ignora resposta antiga',async(
 test('cupom consulta novamente e mantém valores, identificação não fiscal e cancelamento',async()=>{
  const originalDocument=globalThis.document,originalWindow=globalThis.window;
  const receipts=[];
- globalThis.document={createElement:tag=>({tag,children:[],append(e){this.children.push(e)}}),getElementById:()=>null,body:{append:r=>receipts.push(r)}};
+ globalThis.document={createElement:tag=>({tag,children:[],isConnected:true,append(...e){this.children.push(...e)},querySelector(){return {decode:async()=>{}}}}),getElementById:()=>null,body:{append:r=>receipts.push(r)}};
  globalThis.window={addEventListener(){},print(){}};
  try{
   let status='received';
@@ -37,10 +37,11 @@ test('cupom consulta novamente e mantém valores, identificação não fiscal e 
   await printSaleReceipt(client,'vendedor',order.id,()=>true);
   status='cancelled';
   await printSaleReceipt(client,'vendedor',order.id,()=>true);
-  const values=i=>receipts[i].children.map(x=>x.textContent);
+  const texts=node=>[node.textContent,...node.children.flatMap(texts)].filter(Boolean);
+  const values=i=>texts(receipts[i]);
   assert.ok(!values(0).includes('PEDIDO CANCELADO'));
-  assert.equal(receipts[1].children.find(x=>x.textContent==='PEDIDO CANCELADO').tag,'h2');
-  for(const value of [/Subtotal:.*69,90/,/Descontos:.*3,50/,/Total:.*66,40/,/Cupom não fiscal/])assert.match(values(1).join('\n'),value);
+  assert.ok(values(1).includes('PEDIDO CANCELADO'));
+  for(const value of [/Subtotal\s+R\$\s*69,90/,/Descontos\s+R\$\s*3,50/,/Total\s+R\$\s*66,40/,/Cupom não fiscal/])assert.match(values(1).join('\n'),value);
  }finally{globalThis.document=originalDocument;globalThis.window=originalWindow;}
 });
 

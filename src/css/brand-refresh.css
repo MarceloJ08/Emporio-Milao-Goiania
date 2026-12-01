@@ -204,16 +204,58 @@ body{background:#f2ebdd;color:#28291f}.announcement{background:#343b2c;color:#f2
 #accountModal.mfa-required #accountSettings > :not(#mfaSettings):not(#mfaSettingsToggle):not(#mfaStaffNotice){display:none!important}
 /* Terminal de vendas da equipe */
 #customerReceipt { display: none; }
+@page thermal-receipt { size: auto; margin: 0; }
 @media print {
   body:has(> #customerReceipt) { background: white; margin: 0; padding: 0; }
   body:has(> #customerReceipt) > :not(#customerReceipt) { display: none !important; }
-  body > #customerReceipt {
-    display: block; width: min(100%, 72mm); margin: 0 auto; color: black;
-    background: white; font: 10pt/1.35 monospace; overflow-wrap: anywhere;
+  body > #customerReceipt { display: block; page: thermal-receipt; }
+  .receipt {
+    --content: 68mm;
+    width: min(100%, var(--content));
+    margin: 0 auto;
+    padding: 2mm 0;
+    box-sizing: border-box;
+    background: #fff;
+    color: #000;
+    font: 9pt/1.27 "Courier New", monospace;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
   }
-  #customerReceipt h1 { font-size: 15pt; margin: 0; }
-  #customerReceipt h2 { font-size: 11pt; border-top: 1px dashed; padding-top: 2mm; }
-  #customerReceipt h3, #customerReceipt p { font-size: 10pt; margin: 1mm 0; }
+  .receipt :is(h2,h3,p,dl,dd,address) { margin: 0; }
+  .receipt address { font-style: normal; }
+  .receipt address strong { display: block; margin-bottom: .4mm; }
+  .receipt .receipt-logo {
+    display: block;
+    width: 34mm;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto 2.2mm;
+    filter: brightness(0);
+  }
+  .receipt .receipt-brand { padding-bottom: 1.5mm; }
+  .receipt .receipt-heading, .receipt .receipt-total { border-top: 1px solid; }
+  .receipt .receipt-heading { padding: 1.3mm 0 1.1mm; }
+  .receipt h2, .receipt h3 { font-size: inherit; }
+  .receipt .receipt-heading h2 { text-align: center; }
+  .receipt .cancelled { display: block; margin-top: 1mm; border-block: 1px solid; padding: .8mm 0; text-align: center; font-size: 10pt; }
+  .receipt .receipt-details > div, .receipt .receipt-totals > div, .receipt .receipt-payment > div, .receipt .item-amounts {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 1.2mm;
+  }
+  .receipt .receipt-details > div { grid-template-columns: 10ch minmax(0, 1fr); }
+  .receipt .receipt-details dt::after { content: ':'; }
+  .receipt .receipt-items, .receipt .receipt-totals, .receipt footer { border-top: 1px dashed; margin-top: 1.5mm; padding-top: 1.2mm; }
+  .receipt .receipt-item { margin-top: .8mm; break-inside: avoid; }
+  .receipt .item-amounts > :last-child, .receipt .receipt-totals dd { text-align: right; white-space: nowrap; }
+  .receipt .receipt-total { margin-top: 1mm; padding-top: .8mm; font-weight: 700; font-size: 11pt; }
+  .receipt .receipt-payment { padding-top: 1.3mm; }
+  .receipt .receipt-payment dd { text-align: right; }
+  .receipt footer { text-align: center; }
+}
+@media print and (max-width: 65mm) {
+  #customerReceipt { --content: 46mm; }
+  #customerReceipt .receipt-id { display: block; }
 }
 .sale-commands button:disabled { opacity: .55; }
 .sales-mode .admin-wrap { max-width: none; padding: 0; }
