@@ -15,9 +15,9 @@
 .catalog-results #catalogCountry[hidden] { display: none; }
 .catalog-origins {
   padding: 16px;
-  background: #f8f1e5;
-  color: #38251b;
-  border: 1px solid #d7c4aa;
+  background: #f4e9d8;
+  color: #402a29;
+  border: 1px solid #bca991;
   border-radius: 6px;
   min-width: 0;
   scroll-margin-top: 115px;
@@ -39,13 +39,13 @@
   text-align: left;
   cursor: pointer;
 }
-#countryList button:hover { background: #eee0cc; }
+#countryList button:hover { background: #e2d3ba; }
 #countryList button[aria-pressed="true"] {
-  background: #4b3023;
-  color: #fff8eb;
+  background: #552b30;
+  color: #fbf4e8;
   font-weight: 700;
 }
-#countryList button:focus-visible { outline: 2px solid #79512d; outline-offset: 2px; }
+#countryList button:focus-visible { outline: 2px solid #713d47; outline-offset: 2px; }
 #countryList img { display: block; flex: none; object-fit: cover; border-radius: 2px; }
 @media (max-width: 1100px) {
   .nav .emporio-brand-link .emporio-brand-image { width: clamp(149px, 18vw, 206px); }
@@ -55,6 +55,6 @@
   .catalog-layout { grid-template-columns: minmax(0, 1fr); }
   .catalog-origins { padding: 12px 10px 8px; scroll-margin-top: 85px; }
   #countryList { display: flex; overflow-x: auto; gap: 6px; padding: 3px 3px 7px; }
-  #countryList button { flex: none; white-space: nowrap; border-color: #d7c4aa; }
+  #countryList button { flex: none; white-space: nowrap; border-color: #bca991; }
   .catalog-results .catalog-toolbar { grid-template-columns: minmax(0, 1fr); }
 }
