@@ -168,7 +168,9 @@ header {
   background: linear-gradient(#2d1a0cdd, #2d1a0cdd), var(--cellar-grain) center top / 1800px auto;
 }
 .manifesto-item .num, .footer h3, .footer a, .gift-banner h2 { color: var(--cellar-light); }
-.manifesto-item small, .footer p, .footer-bottom, .gift-banner p { color: var(--cellar-parchment); }
+.manifesto .manifesto-item b { color: var(--white); }
+.manifesto .manifesto-item small { color: var(--paper); }
+.footer p, .footer-bottom, .gift-banner p { color: var(--cellar-parchment); }
 .catalog, .discover, .wine-map, .hours, .locations-section, .category-page,
 .membership, .admin-page { color: var(--ink); background: var(--paper); }
 .section-top h2, .locations-heading h2, .hours h2, .member-layout h2, .product h3,
