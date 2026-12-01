@@ -1,3 +1,4 @@
+import { allowsSommelierMetrics } from './privacy-choice.mjs';
 
 import {BODY,STYLE,TYPE,INTENSITY,FOOD,OCCASION,KIT_CATEGORY,GIFT_OCCASION,CARD_STYLE,BUDGET,TASTE,PROFILE_FIELDS,SOMMELIER_FOOD,recommendWines,wineInBudget,parseWineBudget,wineReason,wineOverview,money,safeHtml as h,hasOffensiveText} from './catalog-profile.mjs';
 import {catalogWineType} from './catalog-collections.mjs';
@@ -98,7 +99,8 @@ export function openSommelier() {
       sessionId=crypto.randomUUID();
       const recommended=results.map(({product})=>product.id);
       const loggedAnswers=analyticsAnswers(answers);
-      log=recommended.length ? client.supa.rpc('record_sommelier_session',{p_id:sessionId,p_answers:loggedAnswers,p_recommended:recommended}).then(()=>{},()=>{}) : Promise.resolve();
+      const metricsAllowed = allowsSommelierMetrics();
+      log=metricsAllowed && recommended.length ? client.supa.rpc('record_sommelier_session',{p_id:sessionId,p_answers:loggedAnswers,p_recommended:recommended}).then(()=>{},()=>{}) : Promise.resolve();
       const mainWine=results[0]?.product;
       const companion=mainWine?.produto_combina_ids?.map(id=>data.products.find(p=>p.id===id)).find(p=>p&&/queijo|carne/i.test(p.category+' '+p.name)&&wineInBudget(mainWine.price+p.price,answers));
       panel.innerHTML=`<h3 tabindex="-1">Nossa seleção para você</h3>
@@ -121,7 +123,11 @@ export function openSommelier() {
         if(!dialog.open)return;
         const quoted=results.find(({product})=>product.id===id)?.product.price;
         if(!current||client.catalogPrice(current)!==quoted){client.toast('O catálogo mudou. Estamos atualizando preços e opções.');return showResults();}
-        void log.then(()=>client.supa.rpc('record_sommelier_session',{p_id:sessionId,p_answers:loggedAnswers,p_recommended:recommended,p_selected:id}));
+        if (metricsAllowed) {
+          void log.then(() => {
+            if (allowsSommelierMetrics()) return client.supa.rpc('record_sommelier_session',{p_id:sessionId,p_answers:loggedAnswers,p_recommended:recommended,p_selected:id});
+          }).catch(() => {});
+        }
         addToBag(dialog,id);
       });
       panel.querySelectorAll('[data-wine]').forEach(btn=>btn.onclick=()=>openWineDetails(btn.dataset.wine,showResults));
