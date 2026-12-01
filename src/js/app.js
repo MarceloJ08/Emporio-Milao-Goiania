@@ -4,7 +4,6 @@ import { setupSignupConfirmation, signupReturnFrom } from './signup-confirmation
 
 import { readAssurance, setupMfaChallenge, setupMfaSettings } from './mfa.mjs';
 import { captchaErrorMessage, requestCaptcha } from './turnstile.mjs';
-import { printSaleReceipt } from './sale-receipt.mjs';
 import { PROFILE_FIELDS, GIFT_OCCASION } from './catalog-profile.mjs';
 import { ALCOHOL_FREE_COLLECTION, ALCOHOL_FREE_WINES, EXTRA_COLLECTIONS, PREMIUM_WINE_PRICE, catalogWineType, isAlcoholFreeCollection, matchExtraCollection, matchWineCollection } from './catalog-collections.mjs';
 import {authProject,listingColumns} from './catalog-source.mjs';
@@ -1253,9 +1252,9 @@ async function showSalesPanel(fromRoute, verifiedSession){
 async function renderSalesWorkspace(){
  const root=document.getElementById('adminContent');
  const request=++salesWorkspaceRequest;
- const receiptSellerId=currentUser?.id;
+ const sellerId=currentUser?.id;
  const productsRes=await supa.from('products').select('id,name,category,price,promotion_day,promotion_price,categoria_kit').eq('active',true).order('name');
- if(request!==salesWorkspaceRequest||!document.body.classList.contains('sales-mode')||currentUser?.id!==receiptSellerId)return;
+ if(request!==salesWorkspaceRequest||!document.body.classList.contains('sales-mode')||currentUser?.id!==sellerId)return;
  if(productsRes.error){root.innerHTML='<div class="admin-empty">Não foi possível carregar os produtos. '+escapeHtml(productsRes.error.message)+'</div>';return;}
  const day=storeDay();
  const itemsCatalog=(productsRes.data||[]).filter(p=>p.categoria_kit!=='embalagem').map(p=>({...p,price:catalogPrice(p,day)}));
@@ -1290,7 +1289,7 @@ async function renderSalesWorkspace(){
          <button type="button" data-sale-key="F6"><kbd>F6</kbd> Excluir produto</button>
          <button type="button" data-sale-key="F7"><kbd>F7</kbd> Retirar quantidade</button>
          <button type="button" data-sale-focus="saleCustomer"><kbd>F8</kbd> Fechar venda</button>
-         <button type="button" data-sale-key="F10"><kbd>F10</kbd> Pedidos e cupons</button>
+         <button type="button" data-sale-key="F10"><kbd>F10</kbd> Histórico de vendas</button>
          <button type="button" data-sale-key="F3"><kbd>F3</kbd> Cancelar compra</button>
        </nav>
      </div>
@@ -1313,10 +1312,10 @@ async function renderSalesWorkspace(){
        </fieldset>
      </section>
    </form>
-   <section class="admin-section"><h2 id="saleHistory" tabindex="-1">Meus pedidos e cupons recentes</h2><div id="mySalesList">Carregando vendas...</div></section>`;
+   <section class="admin-section"><h2 id="saleHistory" tabindex="-1">Meus pedidos recentes</h2><div id="mySalesList">Carregando vendas...</div></section>`;
  const productSelect=document.getElementById('saleProduct'),priceInput=document.getElementById('saleUnitPrice');
  const assistant=document.getElementById('saleAssistant');
- const assistantKey='milao_assistant_'+receiptSellerId;
+ const assistantKey='milao_assistant_'+sellerId;
  try { const saved=sessionStorage.getItem(assistantKey); if(assistantNames.includes(saved)) assistant.value=saved; } catch {}
  assistant.onchange=()=>{try{sessionStorage.setItem(assistantKey,assistant.value);}catch{} loadMySales();};
  const checkoutSection=document.getElementById('saleCheckout');
@@ -1420,21 +1419,6 @@ async function renderSalesWorkspace(){
   toast('Venda registrada! Pedido #'+String(data).slice(0,8)+'.');resetSale();focusSaleField('saleProductSearch');await loadMySales();
  };
  const commands = root.querySelector('.sale-commands');
- const printOrder = async (id, button) => {
-   button.disabled = true;
-   try {
-     await printSaleReceipt(supa, receiptSellerId, id, () =>
-       commands.isConnected && document.body.classList.contains('sales-mode') && currentUser?.id === receiptSellerId);
-   } catch {
-     toast('Não foi possível carregar o cupom. Tente imprimir novamente.');
-   } finally {
-     button.disabled = false;
-   }
- };
- document.getElementById('mySalesList').onclick = event => {
-   const button = event.target.closest('[data-sale-receipt]');
-   if (button) printOrder(button.dataset.saleReceipt, button);
- };
  const focusSaleField = id => {
    const input = document.getElementById(id);
    input.focus();
@@ -1527,7 +1511,7 @@ async function loadMySales(){
  const {data,error}=await supa.from('orders').select('id,customer_name,total_amount,payment_status,created_at,store_locations(name),order_items(product_name,quantity,unit_price,discount_amount)').eq('seller_user_id',currentUser.id).eq('seller_name',name).order('created_at',{ascending:false}).limit(30);
  if(!el.isConnected||document.getElementById('saleAssistant')?.value!==name)return;
  if(error){el.textContent='Não foi possível carregar as vendas recentes.';return;}
- el.innerHTML=(data||[]).map(o=>'<article class="admin-order-card"><b>Pedido #'+escapeHtml(o.id.slice(0,8))+' · '+brl(Number(o.total_amount))+'</b><small>'+new Date(o.created_at).toLocaleString('pt-BR')+' · '+escapeHtml(o.customer_name)+' · '+escapeHtml(o.store_locations?.name||'Venda online')+'</small><p>'+escapeHtml((o.order_items||[]).map(i=>i.quantity+'× '+i.product_name+' · '+brl(Number(i.unit_price))+' un.').join(' | '))+'</p><span class="admin-pill">'+(o.payment_status==='paid'?'Pago':'Pendente')+'</span><button type="button" class="admin-secondary" data-sale-receipt="'+escapeHtml(o.id)+'">Imprimir cupom</button></article>').join('')||'<p>Nenhuma venda lançada por este usuário.</p>';
+ el.innerHTML=(data||[]).map(o=>'<article class="admin-order-card"><b>Pedido #'+escapeHtml(o.id.slice(0,8))+' · '+brl(Number(o.total_amount))+'</b><small>'+new Date(o.created_at).toLocaleString('pt-BR')+' · '+escapeHtml(o.customer_name)+' · '+escapeHtml(o.store_locations?.name||'Venda online')+'</small><p>'+escapeHtml((o.order_items||[]).map(i=>i.quantity+'× '+i.product_name+' · '+brl(Number(i.unit_price))+' un.').join(' | '))+'</p><span class="admin-pill">'+(o.payment_status==='paid'?'Pago':'Pendente')+'</span></article>').join('')||'<p>Nenhuma venda lançada por este usuário.</p>';
 }
 
 function isAdminDashboardOpen() {
