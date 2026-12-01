@@ -4,7 +4,9 @@ import { setupSignupConfirmation, signupReturnFrom } from './signup-confirmation
 
 import { readAssurance, setupMfaChallenge, setupMfaSettings } from './mfa.mjs';
 import { captchaErrorMessage, requestCaptcha } from './turnstile.mjs';
-import { printSaleReceipt } from './sale-receipt.mjs';
+import { printSaleReceipt } from './sale-receipt.mjs?v=terminal-20261201';
+import { salesOrderStatus, salesPaymentStatus } from './sales-feedback.mjs';
+import { hasPendingSaleOperation, registerSaleOperation } from './sale-operation.mjs';
 import { PROFILE_FIELDS, GIFT_OCCASION } from './catalog-profile.mjs';
 import { ALCOHOL_FREE_COLLECTION, ALCOHOL_FREE_WINES, EXTRA_COLLECTIONS, PREMIUM_WINE_PRICE, catalogWineType, isAlcoholFreeCollection, matchExtraCollection, matchWineCollection } from './catalog-collections.mjs';
 import {authProject,listingColumns} from './catalog-source.mjs';
@@ -1409,11 +1411,11 @@ async function renderSalesWorkspace(){
   const discount=totals();
   if(discount.cents>discount.subtotal){toast('O desconto não pode superar o subtotal.');return;}
   const saleForm=e.currentTarget,button=saleForm.querySelector('button[type=submit]');
-  if(button.disabled)return;
+  if(button.disabled||currentUser?.id!==receiptSellerId)return;
   saleForm.inert=true;button.disabled=true;button.textContent='Registrando venda...';
-  let result;
+  let outcome;
   try {
-    result=await supa.rpc('create_assisted_sale_for_assistant',{
+    outcome=await registerSaleOperation(receiptSellerId,{
       p_assistant_name:assistant.value,
       p_customer_name:document.getElementById('saleCustomer').value.trim(),
       p_customer_phone:document.getElementById('salePhone').value.trim(),
@@ -1426,20 +1428,26 @@ async function renderSalesWorkspace(){
       p_discount_percent:discount.percent,
       p_discount_pin:discount.needsPin?pin.value:null,
       p_notes:document.getElementById('saleNotes').value.trim()||null
-    });
-  } catch {
-    toast('Confira o histórico da assistente antes de tentar registrar novamente.');
-    return;
+    }, payload => {
+      if(!saleForm.isConnected||currentUser?.id!==receiptSellerId)return {status:401};
+      return supa.rpc('create_assisted_sale_for_assistant',payload);
+    }, () => window.confirm('Retomar a venda cuja confirmação ficou pendente? Se ela já estiver registrada, o terminal recuperará o pedido original. Se preferir conferir primeiro, cancele para abrir o histórico.'));
   } finally {
     saleForm.inert=false;button.disabled=false;button.textContent='Registrar pedido';
   }
-  const {data,error}=result;
-  if(error){toast('Venda não registrada: '+error.message);return;}
-  if(!saleForm.isConnected)return;
-  receiptOrderId = data;
+  if(!saleForm.isConnected||currentUser?.id!==receiptSellerId)return;
+  if(!outcome.orderId){
+    if(outcome.message)toast(outcome.message);
+    if(outcome.showHistory){
+      document.getElementById('saleHistory').focus();
+      void loadMySales();
+    }
+    return;
+  }
+  receiptOrderId = outcome.orderId;
   printButton.disabled = false;
   printButton.focus();
-  toast('Venda registrada! Pedido #'+String(data).slice(0,8)+'.');resetSale();await loadMySales();
+  toast('Venda registrada! Pedido #'+outcome.orderId.slice(0,8)+'.');resetSale();await loadMySales();
  };
  const commands = root.querySelector('.sale-commands');
  const printButton = document.getElementById('salePrint');
@@ -1495,9 +1503,15 @@ async function renderSalesWorkspace(){
    if (form.querySelector('[type=submit]').disabled) return;
    if (key === 'F10') {
      document.getElementById('saleHistory').focus();
+     void loadMySales();
      return;
    }
    if (key === 'F3') {
+     if (hasPendingSaleOperation(receiptSellerId)) {
+       toast('Há uma venda sem confirmação. Confira o histórico antes de limpar o atendimento.');
+       runSaleCommand('F10');
+       return;
+     }
      if (!window.confirm('Cancelar toda a compra em andamento e limpar os dados deste atendimento?')) return;
      resetSale();
      focusSaleField('saleProductSearch');
@@ -1550,16 +1564,27 @@ async function renderSalesWorkspace(){
  };
  focusSaleField('saleProductSearch');
  renderLines();
+ if(hasPendingSaleOperation(receiptSellerId))toast('Há uma venda aguardando confirmação. Confira o histórico ou retome o registro usando os mesmos dados.');
  await loadMySales();
 }
+let salesHistoryRequest = 0;
 async function loadMySales(){
+ const request = ++salesHistoryRequest;
  const el=document.getElementById('mySalesList');if(!el)return;
  const name=document.getElementById('saleAssistant')?.value;
  if(!assistantNames.includes(name)){el.textContent='Selecione a assistente para ver seus pedidos.';return;}
- const {data,error}=await supa.from('orders').select('id,customer_name,total_amount,payment_status,created_at,store_locations(name),order_items(product_name,quantity,unit_price,discount_amount)').eq('seller_user_id',currentUser.id).eq('seller_name',name).order('created_at',{ascending:false}).limit(30);
- if(!el.isConnected||document.getElementById('saleAssistant')?.value!==name)return;
+ const sellerId=currentUser?.id;
+ if(!sellerId)return;
+ el.textContent='Atualizando histórico de vendas…';
+ let data, error;
+ try {
+  ({data,error}=await supa.from('orders').select('id,customer_name,total_amount,status,payment_status,created_at,store_locations(name),order_items(product_name,quantity,unit_price,discount_amount)').eq('seller_user_id',sellerId).eq('seller_name',name).order('created_at',{ascending:false}).limit(30));
+ } catch (failure) {
+  error=failure;
+ }
+ if(request!==salesHistoryRequest||!el.isConnected||currentUser?.id!==sellerId||document.getElementById('saleAssistant')?.value!==name)return;
  if(error){el.textContent='Não foi possível carregar as vendas recentes.';return;}
- el.innerHTML=(data||[]).map(o=>'<article class="admin-order-card"><b>Pedido #'+escapeHtml(o.id.slice(0,8))+' · '+brl(Number(o.total_amount))+'</b><small>'+new Date(o.created_at).toLocaleString('pt-BR')+' · '+escapeHtml(o.customer_name)+' · '+escapeHtml(o.store_locations?.name||'Venda online')+'</small><p>'+escapeHtml((o.order_items||[]).map(i=>i.quantity+'× '+i.product_name+' · '+brl(Number(i.unit_price))+' un.').join(' | '))+'</p><span class="admin-pill">'+(o.payment_status==='paid'?'Pago':'Pendente')+'</span><button type="button" class="admin-secondary" data-sale-receipt="'+escapeHtml(o.id)+'">Imprimir cupom</button></article>').join('')||'<p>Nenhuma venda lançada por este usuário.</p>';
+ el.innerHTML=(data||[]).map(o=>'<article class="admin-order-card"><b>Pedido #'+escapeHtml(o.id.slice(0,8))+' · '+brl(Number(o.total_amount))+'</b><small>'+new Date(o.created_at).toLocaleString('pt-BR')+' · '+escapeHtml(o.customer_name)+' · '+escapeHtml(o.store_locations?.name||'Venda online')+'</small><p>'+escapeHtml((o.order_items||[]).map(i=>i.quantity+'× '+i.product_name+' · '+brl(Number(i.unit_price))+' un.').join(' | '))+'</p><span class="admin-pill">Pedido: <strong>'+escapeHtml(salesOrderStatus(o.status))+'</strong></span> <span class="admin-pill">Pagamento: '+escapeHtml(salesPaymentStatus(o.payment_status))+'</span><button type="button" class="admin-secondary" data-sale-receipt="'+escapeHtml(o.id)+'">Imprimir cupom</button></article>').join('')||'<p>Nenhuma venda lançada por este usuário.</p>';
 }
 
 function isAdminDashboardOpen() {
