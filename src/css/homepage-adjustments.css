@@ -15,9 +15,10 @@
 .catalog-results #catalogCountry[hidden] { display: none; }
 .catalog-origins {
   padding: 16px;
-  background: #f4e9d8;
-  color: #402a29;
-  border: 1px solid #bca991;
+  background: #f5e9d8;
+  color: #3e2f24;
+  border: 1px solid #bca489;
+  border-top-color: var(--wine-light);
   border-radius: 6px;
   min-width: 0;
   scroll-margin-top: 115px;
@@ -39,13 +40,13 @@
   text-align: left;
   cursor: pointer;
 }
-#countryList button:hover { background: #e2d3ba; }
+#countryList button:hover { background: #e2cfb4; }
 #countryList button[aria-pressed="true"] {
-  background: #552b30;
+  background: #50392a;
   color: #fbf4e8;
   font-weight: 700;
 }
-#countryList button:focus-visible { outline: 2px solid #713d47; outline-offset: 2px; }
+#countryList button:focus-visible { outline: 2px solid #86504f; outline-offset: 2px; }
 #countryList img { display: block; flex: none; object-fit: cover; border-radius: 2px; }
 @media (max-width: 1100px) {
   .nav .emporio-brand-link .emporio-brand-image { width: clamp(149px, 18vw, 206px); }
@@ -55,19 +56,19 @@
   .catalog-layout { grid-template-columns: minmax(0, 1fr); }
   .catalog-origins { padding: 12px 10px 8px; scroll-margin-top: 85px; }
   #countryList { display: flex; overflow-x: auto; gap: 6px; padding: 3px 3px 7px; }
-  #countryList button { flex: none; white-space: nowrap; border-color: #bca991; }
+  #countryList button { flex: none; white-space: nowrap; border-color: #bca489; }
   .catalog-results .catalog-toolbar { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* Abertura da loja */
 .hero.cellar-opening {
-  background: #35201d;
+  background: #3e2f24;
 }
 .hero.cellar-opening::before {
   background:
-    linear-gradient(105deg, #2b1718 8%, #38201edb 53%, #49252780 100%),
+    linear-gradient(105deg, #2b1f18 8%, #3e2f24db 53%, #3e2f2480 100%),
     var(--cellar-grain) right center / min(600px, 88vw) auto no-repeat,
-    linear-gradient(112deg, #2d1a17, #513429);
+    linear-gradient(112deg, #302119, #604431);
 }
 .cellar-opening .cellar-gallery {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -76,8 +77,8 @@
   height: clamp(320px, 32vw, 400px);
   gap: 6px;
   padding: 5px;
-  border-color: #bfa88b94;
-  background: #3a241f;
+  border-color: #c19a6b94;
+  background: #3e2f24;
 }
 .cellar-opening .cellar-gallery img {
   object-fit: cover;
