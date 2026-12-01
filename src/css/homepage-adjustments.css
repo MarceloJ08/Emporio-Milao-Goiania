@@ -58,3 +58,72 @@
   #countryList button { flex: none; white-space: nowrap; border-color: #bca991; }
   .catalog-results .catalog-toolbar { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Abertura da loja */
+.hero.cellar-opening {
+  background: var(--cellar-shadow);
+}
+.hero.cellar-opening::before {
+  background:
+    radial-gradient(ellipse at 79% 22%, #713d475c, transparent 58%),
+    linear-gradient(112deg, #281316 8%, #492527 100%);
+}
+.cellar-opening .cellar-opening-inner {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+  gap: clamp(28px, 5vw, 78px);
+  padding-block: clamp(36px, 5.5vw, 82px);
+}
+.cellar-opening .cellar-intro h1 {
+  max-width: 24ch;
+  text-wrap: balance;
+}
+.cellar-opening .cellar-intro > p {
+  margin-block: 18px 24px;
+}
+.hero.cellar-opening .cellar-actions .btn {
+  border-radius: 4px;
+}
+.cellar-opening .cellar-gallery {
+  grid-template-columns: minmax(0, .72fr) minmax(0, 1.28fr);
+  gap: 8px;
+  height: clamp(360px, 36vw, 535px);
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.cellar-opening .cellar-gallery img {
+  border: 1px solid #dfc39873;
+  border-radius: 4px;
+}
+.cellar-opening .cellar-gallery-dark {
+  align-self: end;
+  height: 86%;
+}
+.cellar-opening .cellar-gallery-light {
+  align-self: start;
+  height: 94%;
+}
+#catalogo .catalog-origins {
+  background: var(--white);
+  border-top: 2px solid var(--cellar-copper);
+}
+#catalogo #productGrid .product-art {
+  background: linear-gradient(155deg, var(--white), var(--paper));
+}
+@media (max-width: 850px) {
+  .cellar-opening .cellar-opening-inner {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .cellar-opening .cellar-gallery {
+    height: clamp(220px, 59vw, 380px);
+  }
+}
+@media (max-width: 420px) {
+  .cellar-opening .cellar-opening-inner {
+    padding-block: 28px;
+  }
+  .hero.cellar-opening .cellar-actions .btn {
+    flex: 1 1 100%;
+  }
+}
