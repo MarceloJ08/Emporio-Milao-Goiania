@@ -270,11 +270,19 @@ async function refreshProducts(){
 document.addEventListener('visibilitychange',()=>{
  if(!document.hidden&&catalogLoadedDay&&(catalogLoadedDay!==storeDay()||Date.now()-catalogLoadedAt>=60000))loadProducts();
 });
+function readStoredCart(key) {
+  try {
+    const items=JSON.parse(localStorage.getItem(key)||'{}');
+    return items && typeof items==='object' && !Array.isArray(items) ? items : {};
+  } catch (_) {
+    return {};
+  }
+}
 async function loadCartForUser(user){
   const request=++cartLoadSequence;
   cartOwnerId=user?.id||null;
   const localKey=cartOwnerId?'milao_cart_'+cartOwnerId:'milao_cart_guest';
-  let cached={};try{cached=JSON.parse(localStorage.getItem(localKey)||'{}')||{};}catch(_){}
+  const cached=readStoredCart(localKey);
   const cachedKits=storedGiftKits(cartOwnerId);
   if(!user){cart=cached;giftKits=cachedKits;saveCart(false);return;}
   const {data,error}=await supa.from('customer_carts').select('items,gift_kits').eq('user_id',user.id).maybeSingle();
@@ -283,10 +291,10 @@ async function loadCartForUser(user){
   const knownKits=Array.isArray(data?.gift_kits)?data.gift_kits:cachedKits;
   giftKits=[...new Map([...knownKits,...guestKits].map(kit=>[kit.id,kit])).values()].slice(0,5);
   if(error){console.warn('Carrinho remoto indisponível:',error);cart=cached;saveCart(false);return;}
-  if(data?.items && typeof data.items==='object'){cart=data.items;localStorage.setItem(localKey,JSON.stringify(cart));}
+  if(data?.items && typeof data.items==='object' && !Array.isArray(data.items)){cart=data.items;}
   else {
     cart=cached;
-    const guest=(()=>{try{return JSON.parse(localStorage.getItem('milao_cart_guest')||'{}')||{};}catch(_){return {};}})();
+    const guest=readStoredCart('milao_cart_guest');
     if(!Object.keys(cart).length && Object.keys(guest).length){cart=guest;localStorage.removeItem('milao_cart_guest');}
   }
   if(!data||guestKits.length){const saved=await persistCart();if(saved&&guestKits.every(kit=>giftKits.some(item=>item.id===kit.id)))localStorage.removeItem('milao_gift_kits_guest');}
@@ -451,7 +459,7 @@ let products=[{"id": "suco-honest-acerola", "name": "Suco Honest Acerola 900 ml"
  ,...EXTRA_COLLECTIONS
 ];
 const countries=[['Argentina','Malbec, Bonarda e Cabernet'],['Brasil','Espumantes, Merlot e castas nacionais'],['Chile','Cabernet Sauvignon, Carménère e Sauvignon Blanc'],['França','Bordeaux, Borgonha, Rhône e Champagne'],['Itália','Sangiovese, Nebbiolo, Pinot Grigio e mais'],['Portugal','Douro, Alentejo, Dão e Vinho Verde'],['Espanha','Tempranillo, Garnacha e Cava'],['Uruguai','Tannat e outras castas'],['Estados Unidos','Napa Valley, Sonoma e Oregon'],['África do Sul','Pinotage, Chenin Blanc e blends'],['Austrália','Shiraz e Chardonnay'],['Nova Zelândia','Sauvignon Blanc e Pinot Noir']];
-let activeCategory='Todos',cart=JSON.parse(localStorage.getItem('milao_cart_guest')||'{}'),cartOwnerId=null,currentProfile=null,cartSaveTimer=null;
+let activeCategory='Todos',cart=readStoredCart('milao_cart_guest'),cartOwnerId=null,currentProfile=null,cartSaveTimer=null;
 const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 function storeIcon(name) {
   return '<svg class="store-icon" aria-hidden="true" focusable="false"><use href="/src/icons.svg#' + name + '"></use></svg>';
@@ -615,11 +623,14 @@ function cartProductArt(product){
  return '<div class="cart-product-art'+(image?' has-image':'')+'">'+image+symbol+'</div>';
 }
 function saveCart(sync=true){const key=cartOwnerId?'milao_cart_'+cartOwnerId:'milao_cart_guest';try{localStorage.setItem(key,JSON.stringify(cart));localStorage.setItem('milao_gift_kits_'+(cartOwnerId||'guest'),JSON.stringify(giftKits));}catch(e){}document.getElementById('cartCount').textContent=Object.values(cart).reduce((total,quantity)=>total+(validOrderItemQuantity(quantity)?quantity:0),0)+giftKits.length;renderCart();if(sync&&cartOwnerId){clearTimeout(cartSaveTimer);cartSaveTimer=setTimeout(()=>persistCart(),250);}}
+function hasUnavailableCartItems(entries) {
+ return entries.some(([id,quantity])=>!validOrderItemQuantity(quantity)||!products.some(p=>p.id===id));
+}
 function renderCart(){
  updateOrderFulfillment();
  const entries=Object.entries(cart);const el=document.getElementById('cartItems');
  if(!entries.length&&!giftKits.length){el.innerHTML='<div style="text-align:center;padding:50px 10px;color:#777"><div style="font-size:42px">'+storeIcon("bag")+'</div><b>Sua sacola está vazia.</b><p>Explore o catálogo e adicione seus favoritos.</p></div>';document.getElementById('cartTotal').textContent=brl(0);document.getElementById('checkoutTotal').textContent=brl(0);document.getElementById('continueCheckout').disabled=true;return;}
- document.getElementById('continueCheckout').disabled=false;let total=0;
+ document.getElementById('continueCheckout').disabled=hasUnavailableCartItems(entries);let total=0;
  el.innerHTML=entries.map(([id,n])=>{
   const p=products.find(x=>x.id===id);
   if(!p||!validOrderItemQuantity(n)){
@@ -671,7 +682,7 @@ document.getElementById('continueCheckout').onclick=()=>{if(!giftKits.length&&!O
 document.getElementById('backToCart').onclick=()=>showCartStep(1);
 document.getElementById('checkout').onclick=async()=>{
  const entries=Object.entries(cart);const kits=giftKits.map(k=>k.quote);if(!entries.length&&!kits.length){toast('Adicione produtos antes de finalizar.');showCartStep(1);return;}if(!currentUser){toast('Entre na sua conta para registrar o pedido.');document.getElementById('accountModal').classList.add('open');return;}
- if(entries.some(([id,quantity])=>!validOrderItemQuantity(quantity)||!products.some(p=>p.id===id))){
+ if(hasUnavailableCartItems(entries)){
    toast('Remova da sacola os produtos indisponíveis ou com quantidade inválida.');
    showCartStep(1);
    return;
@@ -681,7 +692,8 @@ document.getElementById('checkout').onclick=async()=>{
    : kits.every(k => k.method === 'pickup') ? pickupInstructions
    : kits.map(k => k.method === 'pickup' ? pickupInstructions : k.address).join(' | ').slice(0,300);
  const payment = paymentMethod.value;
- const notes = document.getElementById('orderNotes').value.trim();
+ const orderNotes = document.getElementById('orderNotes');
+ const notes = orderNotes.value.trim();
  if (entries.length && !pickup && address.length < 8) {
    toast('Informe o endereço completo para entrega.');
    orderAddress.focus();
@@ -694,7 +706,8 @@ document.getElementById('checkout').onclick=async()=>{
  const buyerId=currentUser.id,quotedPrices=new Map(entries.map(([id])=>[id,products.find(product=>product.id===id).price]));
  const pendingWindow=window.open('about:blank','_blank'),items=entries.map(([id,n])=>({id,quantity:n}));
  try {
- if(!await loadProducts()||currentUser?.id!==buyerId){pendingWindow?.close();return;}
+ if(!await loadProducts()){pendingWindow?.close();toast('Não foi possível atualizar o catálogo. Tente novamente.');return;}
+ if(currentUser?.id!==buyerId){pendingWindow?.close();return;}
  if(entries.some(([id,quantity])=>cart[id]!==quantity||products.find(product=>product.id===id)?.price!==quotedPrices.get(id))){
    pendingWindow?.close();showCartStep(1);toast('A disponibilidade ou o preço mudou. Confira a sacola para continuar.');return;
  }
@@ -713,10 +726,14 @@ document.getElementById('checkout').onclick=async()=>{
  const paymentLabel = pickup && payment === 'cartao_entrega' ? 'Cartão na retirada' : paymentLabels[payment];
  const msg = ['Olá! Fiz um pedido pelo site do Empório Milão.', 'Pedido: ' + orderId,
    'Cliente: ' + name, 'WhatsApp: ' + phone, 'Recebimento: ' + fulfillment,
-   'Pagamento: ' + paymentLabel, 'Observações: ' + (notes || 'Nenhuma'), '',
+   'Pagamento: ' + paymentLabel, 'Observação da entrega: ' + (notes || 'Nenhuma'), '',
    'Itens:', ...lines, '', 'Subtotal dos produtos: ' + brl(total),
    'Por favor, confirmem a disponibilidade e o valor final.'].join('\n');
- cart={};giftKits=[];saveCart();closeCart();toast('Pedido registrado. Envie a mensagem pelo WhatsApp para a equipe confirmar os detalhes.');const url=waLink(msg);if(pendingWindow)pendingWindow.location=url;else window.location.href=url;
+ orderNotes.value='';cart={};giftKits=[];saveCart();closeCart();toast('Pedido registrado. Envie a mensagem pelo WhatsApp para a equipe confirmar os detalhes.');const url=waLink(msg);if(pendingWindow)pendingWindow.location=url;else window.location.href=url;
+ } catch (error) {
+   pendingWindow?.close();
+   console.error('Falha ao concluir a finalização.',error);
+   toast('Não foi possível concluir a finalização. Confira seus pedidos antes de tentar novamente.');
  } finally { checkoutButton.disabled=false; }
 };
 document.getElementById('catalogCountry').addEventListener('change', () => {
