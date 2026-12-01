@@ -43,6 +43,7 @@ label{font-size:13px!important;letter-spacing:.2px!important;text-transform:none
 .customer-orders{margin-top:18px;max-height:280px;overflow:auto}.profile-avatar{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:#e6e0d3;color:#27372d;font:28px "Playfair Display";margin:12px 0}.profile-avatar img{width:100%;height:100%;object-fit:cover}.account-settings{border-top:1px solid var(--line);margin-top:16px;padding-top:12px}.account-settings h3{font:22px "Playfair Display";margin:12px 0}.account-settings label{display:block;margin:10px 0 5px}.account-settings input{width:100%;padding:11px;border:1px solid var(--line);background:white}.account-settings form{margin:12px 0;padding-bottom:12px;border-bottom:1px solid var(--line)}
 .customer-orders h3{font:22px 'DM Serif Display';margin:14px 0 8px}
 .customer-order,.admin-record,.admin-customer,.admin-product{border:1px solid var(--line);padding:13px;margin:9px 0;background:#fffdf8}
+.customer-order .customer-order-cancelled{color:#8a252a}
 .customer-order span{float:right;font-size:12px;color:#36543d;font-weight:700}
 .customer-order small,.customer-order p,.admin-record small,.admin-product small,.admin-customer small{display:block;font-size:12px;color:var(--muted);margin:6px 0}
 .admin-section{margin-top:24px;padding-top:18px;border-top:1px solid var(--line)}

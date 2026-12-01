@@ -1,3 +1,4 @@
+import { normalizeWhatsApp, whatsappError, validDeliveryAddress, mergeCartItems, checkoutFields, readCheckoutDraft, saveCheckoutDraft, clearCheckoutDraft } from './customer-journey.mjs';
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.119.0";
 import { bindEmailFeedback, createEmailPolicy, emailErrorKind, withEmailTimeout } from './email-requests.mjs';
 import { setupSignupConfirmation, signupReturnFrom } from './signup-confirmation.mjs';
@@ -203,11 +204,6 @@ function getRecoveryClient() {
   return recoveryClient;
 }
 let WA='556236367239';
-const normalizePhone = value => {
-  let digits = String(value || '').replace(/\D/g,'');
-  if (digits.startsWith('55')) digits = digits.slice(2);
-  return '+55' + digits;
-};
 const paymentLabels = {pix:'Pix',dinheiro:'Dinheiro',cartao_entrega:'Cartão na entrega'};
 const isStrongPassword = value => value.length>=8 && /[a-z]/.test(value) && /[A-Z]/.test(value) && /\d/.test(value) && /[^A-Za-z0-9]/.test(value);
 let currentUser = null;
@@ -280,36 +276,74 @@ function readStoredCart(key) {
     return {};
   }
 }
-async function loadCartForUser(user){
-  const request=++cartLoadSequence;
-  cartOwnerId=user?.id||null;
-  const localKey=cartOwnerId?'milao_cart_'+cartOwnerId:'milao_cart_guest';
-  const cached=readStoredCart(localKey);
-  const cachedKits=storedGiftKits(cartOwnerId);
-  if(!user){cart=cached;giftKits=cachedKits;saveCart(false);return;}
-  const {data,error}=await supa.from('customer_carts').select('items,gift_kits').eq('user_id',user.id).maybeSingle();
-  if(request!==cartLoadSequence)return;
-  const guestKits=storedGiftKits(null);
-  const knownKits=Array.isArray(data?.gift_kits)?data.gift_kits:cachedKits;
-  giftKits=[...new Map([...knownKits,...guestKits].map(kit=>[kit.id,kit])).values()].slice(0,5);
-  if(error){console.warn('Carrinho remoto indisponível:',error);cart=cached;saveCart(false);return;}
-  if(data?.items && typeof data.items==='object' && !Array.isArray(data.items)){cart=data.items;}
-  else {
-    cart=cached;
-    const guest=readStoredCart('milao_cart_guest');
-    if(!Object.keys(cart).length && Object.keys(guest).length){cart=guest;localStorage.removeItem('milao_cart_guest');}
-  }
-  if(!data||guestKits.length){const saved=await persistCart();if(saved&&guestKits.every(kit=>giftKits.some(item=>item.id===kit.id)))localStorage.removeItem('milao_gift_kits_guest');}
-  saveCart(false);
+let cartWrites = Promise.resolve();
+let cartLoads = null;
+let cartRevision = 0;
+let cartReadyOwner = null;
+const cartDirtyKey = owner => 'milao_cart_dirty_' + owner;
+const guestCartKey = 'milao_cart_guest';
+const guestKitKey = 'milao_gift_kits_guest';
+
+async function loadCartForUser(user) {
+  const request = ++cartLoadSequence;
+  clearTimeout(cartSaveTimer);
+  cartOwnerId = user?.id || null;
+  cartReadyOwner = null;
+  cart = readStoredCart(cartOwnerId ? 'milao_cart_'+cartOwnerId : guestCartKey);
+  giftKits = storedGiftKits(cartOwnerId);
+  renderCart();
+  if (!user) { cartLoads = null; return; }
+
+  const initialRevision = cartRevision;
+  const read = (async () => {
+    await cartWrites;
+    if (request !== cartLoadSequence) return false;
+    const {data,error} = await supa.from('customer_carts').select('items,gift_kits').eq('user_id',user.id).maybeSingle();
+    if (request !== cartLoadSequence) return false;
+    if (error) { toast('Não foi possível sincronizar sua sacola.'); return false; }
+    const guestItems = localStorage.getItem(guestCartKey);
+    const guestKitSnapshot = localStorage.getItem(guestKitKey);
+    const guestCart = readStoredCart(guestCartKey);
+    const dirty = localStorage.getItem(cartDirtyKey(user.id));
+    const guestKits = storedGiftKits(null);
+    const knownItems = data?.items && !Array.isArray(data.items) ? data.items : cart;
+    const knownKits = Array.isArray(data?.gift_kits) ? data.gift_kits : giftKits;
+    const edited = cartRevision !== initialRevision;
+    cart = mergeCartItems(edited ? mergeCartItems(knownItems,cart) : dirty ? cart : knownItems, guestCart);
+    giftKits = [...new Map([...(dirty || edited ? giftKits : knownKits),...guestKits].map(kit=>[kit.id,kit])).values()].slice(0,5);
+    cartReadyOwner = user.id;
+    saveCart(false);
+    if (!data || Object.keys(guestCart).length || guestKits.length || edited || dirty) {
+      const saved = await persistCart();
+      if (saved && request === cartLoadSequence) {
+        if (localStorage.getItem(guestCartKey) === guestItems) localStorage.removeItem(guestCartKey);
+        if (guestKits.every(kit=>giftKits.some(k=>k.id===kit.id)) && localStorage.getItem(guestKitKey) === guestKitSnapshot) {
+          localStorage.removeItem(guestKitKey);
+        }
+      }
+    }
+    return true;
+  })();
+  cartLoads = read;
+  try { await read; }
+  catch { if (request === cartLoadSequence) toast('Não foi possível sincronizar sua sacola.'); }
+  finally { if (cartLoads === read) cartLoads = null; }
 }
-async function persistCart(){
-  const key=cartOwnerId?'milao_cart_'+cartOwnerId:'milao_cart_guest';
-  try{localStorage.setItem(key,JSON.stringify(cart));localStorage.setItem('milao_gift_kits_'+(cartOwnerId||'guest'),JSON.stringify(giftKits));}catch(e){console.warn('Não foi possível salvar a sacola localmente.',e);}
-  if(cartOwnerId){
-    const {error}=await supa.from('customer_carts').upsert({user_id:cartOwnerId,items:cart,gift_kits:giftKits,updated_at:new Date().toISOString()},{onConflict:'user_id'});
-    if(error){console.warn('Não foi possível sincronizar a sacola:',error);return false;}
-  }
-  return true;
+
+function persistCart() {
+  const owner = cartOwnerId;
+  if (!owner) return Promise.resolve(true);
+  if (cartReadyOwner !== owner) return Promise.resolve(false);
+  const dirty = localStorage.getItem(cartDirtyKey(owner));
+  const payload = {user_id:owner,items:{...cart},gift_kits:[...giftKits],updated_at:new Date().toISOString()};
+  const write = cartWrites.then(async () => {
+    if (currentUser?.id !== owner) return false;
+    const {error} = await supa.from('customer_carts').upsert(payload,{onConflict:'user_id'});
+    if (!error && localStorage.getItem(cartDirtyKey(owner)) === dirty) localStorage.removeItem(cartDirtyKey(owner));
+    return !error;
+  }).catch(() => false);
+  cartWrites = write;
+  return write;
 }
 function showAdminWelcomeNotification(userId){
   if (!userId || currentUser?.id !== userId || !isAdminDashboardOpen()) return;
@@ -332,6 +366,7 @@ function showAdminWelcomeNotification(userId){
   window.setTimeout(()=>layer.classList.remove('is-visible'),5600);
 }
 let authRefreshQueue = Promise.resolve();
+let profileRevision = 0;
 
 function refreshAuth(){
   // Login and the SDK auth callback can both run during the same transition.
@@ -392,7 +427,16 @@ async function updateAuthState(){
   const nextUser=session?.user||null;
   mfaSettings.retain(nextUser?.id || mfaEnrollmentUserId);
   const changed=currentUser?.id!==nextUser?.id;
-  currentUser=nextUser;isAdmin=false;isSalesStaff=false;currentProfile=null;
+  const previousUserId=currentUser?.id;
+  currentUser=nextUser;isAdmin=false;isSalesStaff=false;
+  if(changed){
+    currentProfile=null;
+    profileRevision++;
+    clearCheckoutDraft(sessionStorage,previousUserId);
+    restoreCheckout(null, null);
+  }
+  const cartLoading = !dedicatedSalesSession && (changed || (nextUser && cartReadyOwner!==nextUser.id)) ? loadCartForUser(nextUser) : null;
+  document.getElementById('accountTitle').textContent=nextUser?'Minha conta':'Login';
   accountPanels.hidden = true;
   salesOpenButton.hidden = true;
   adminOpenButton.hidden = true;
@@ -404,19 +448,21 @@ async function updateAuthState(){
     const {data:salesData,error:salesError}=await supa.rpc('is_sales_staff');
     isSalesStaff=!salesError&&salesData===true;
     if(salesError)console.error('Falha ao verificar permissão de vendas:',salesError);
+    const readingProfileRevision=profileRevision;
     const {data:profile,error:profileError}=await supa.from('profiles').select('full_name,email,phone,avatar_url,delivery_address').eq('id',currentUser.id).maybeSingle();
-    if(!profileError)currentProfile=profile||{};
+    if(!profileError && readingProfileRevision===profileRevision)currentProfile=profile||{};
     const name=currentProfile?.full_name||currentUser.user_metadata?.full_name||currentUser.email||'cliente';
     document.getElementById('accountStatus').textContent='Olá, '+name+'. Seus dados e pedidos estão vinculados a esta conta.';document.getElementById('accountBtn').textContent='Minha conta';
     document.getElementById('accountLogin').style.display='none';
     document.getElementById('accountRegister').style.display='none';
     document.getElementById('accountSigned').style.display='block';
-    document.getElementById('profileName').value=currentProfile?.full_name||currentUser.user_metadata?.full_name||'';
-    document.getElementById('profilePhone').value=currentProfile?.phone||'';
-    document.getElementById('profileAddress').value=currentProfile?.delivery_address||'';
+    if(changed){
+      document.getElementById('profileName').value=currentProfile?.full_name||currentUser.user_metadata?.full_name||'';
+      document.getElementById('profilePhone').value=currentProfile?.phone||'';
+      document.getElementById('profileAddress').value=currentProfile?.delivery_address||'';
+      restoreCheckout(nextUser.id, currentProfile);
+    }
     document.getElementById('profileEmail').value=currentUser.email||'';
-    document.getElementById('customerPhone').value=currentProfile?.phone||'';
-    document.getElementById('deliveryAddress').value=currentProfile?.delivery_address||'';
     const avatar=document.getElementById('accountAvatar');
     avatar.innerHTML=currentProfile?.avatar_url?'<img src="'+escapeHtml(currentProfile.avatar_url)+'" alt="Foto de perfil">':escapeHtml((name.trim()[0]||'M').toUpperCase());
     document.getElementById('logoutBtn').style.display='block';
@@ -429,16 +475,16 @@ async function updateAuthState(){
     else if(!orders?.length){box.innerHTML='<h3>Meus pedidos</h3><p>Você ainda não fez nenhum pedido.</p>';}
     else{
       const labels={received:'Recebido',confirmed:'Confirmado',preparing:'Em preparação',out_for_delivery:'Saiu para entrega',completed:'Concluído',cancelled:'Cancelado'};
-      box.innerHTML='<h3>Meus pedidos</h3>'+orders.map(o=>'<article class="customer-order"><b>Pedido #'+escapeHtml(o.id.slice(0,8))+'</b><span>'+escapeHtml(labels[o.status]||o.status)+'</span><small>'+new Date(o.created_at).toLocaleString('pt-BR')+' · '+brl(Number(o.total_amount))+'</small><p>'+((o.order_items||[]).map(i=>escapeHtml(i.quantity+'x '+i.product_name)).join(' · '))+'</p></article>').join('');
+      box.innerHTML='<h3>Meus pedidos</h3>'+orders.map(o=>'<article class="customer-order"><b>Pedido #'+escapeHtml(o.id.slice(0,8))+'</b><span'+(o.status==='cancelled'?' class="customer-order-cancelled"':'')+'>'+escapeHtml(labels[o.status]||o.status)+'</span><small>'+new Date(o.created_at).toLocaleString('pt-BR')+' · '+brl(Number(o.total_amount))+'</small><p>'+((o.order_items||[]).map(i=>escapeHtml(i.quantity+'x '+i.product_name)).join(' · '))+'</p></article>').join('');
     }
-    if(changed&&!dedicatedSalesSession)await loadCartForUser(currentUser);
+    await cartLoading;
   }else{
     document.getElementById('accountStatus').textContent='Entre com seu e-mail e senha ou crie sua conta.';document.getElementById('accountBtn').textContent='Entrar';
     document.getElementById('accountLogin').style.display=staffSetupRequired?'none':'block';
     document.getElementById('accountRegister').style.display=staffSetupRequired?'none':'block';
     document.getElementById('accountSigned').style.display='none';
     document.getElementById('customerOrders').innerHTML='';
-    if(changed&&!dedicatedSalesSession)await loadCartForUser(null);
+    await cartLoading;
   }
   if (staffSetupRequired) {
     document.body.classList.remove('admin-mode', 'sales-mode');
@@ -603,7 +649,7 @@ function renderCatalogPage(grid,list,limit,card,showMore){
  };
  grid.append(more);
 }
-function renderProducts(append=false){if(append!==true)storefrontLimit=catalogPageSize;let q=document.getElementById('search').value;let sort=document.getElementById('sort').value;const country=document.getElementById('catalogCountry').value;const showingPicks=!country && !q.trim() && !activeWineShortcut && activeCategory==='Todos';
+function renderProducts(append=false){if(append!==true)storefrontLimit=catalogPageSize;let q=document.getElementById('search').value;let sort=document.getElementById('sort').value;const country=document.getElementById('catalogCountry').value;const showingPicks=sort==='default' && !country && !q.trim() && !activeWineShortcut && activeCategory==='Todos';
 document.getElementById('catalogTitle').textContent=showingPicks?'Recomendados da casa':'Resultados do catálogo';
 const candidates=showingPicks?recommendedIds.map(id=>products.find(p=>p.id===id)).filter(Boolean):products;
 let list=candidates.filter(p=>(!country||p.country===country)&&(activeCategory==='Todos'||p.category===activeCategory)&&matchesWineShortcut(p,activeWineShortcut)&&matchesCatalogSearch(p,q));if(sort==='low')list.sort((a,b)=>a.price-b.price);if(sort==='high')list.sort((a,b)=>b.price-a.price);if(sort==='name')list.sort((a,b)=>a.name.localeCompare(b.name));let el=document.getElementById('productGrid');if(showingPicks && !list.length){el.textContent='Consulte o catálogo completo para explorar os rótulos disponíveis.';return;}if(!list.length&&(q.trim()||activeWineShortcut)){el.textContent='Nenhum produto com esses filtros. Tente outro termo ou ajuste a seleção.';return;}if(!list.length){el.innerHTML=`<div class="empty"><b>Essa prateleira está sendo preparada.</b><p>Consulte a equipe para receber a lista atualizada desta categoria.</p><a class="btn" style="background:var(--forest);color:white;margin-top:10px" target="_blank" href="${waLink('Olá! Gostaria de consultar os produtos e preços desta categoria: '+activeCategory+'.')}">Consultar no WhatsApp</a></div>`;return}renderCatalogPage(el,list,storefrontLimit,p=>'<article class="product">'+productArtHtml(p)+favoriteButton(p,'favorite-on-card')+'<div class="product-body"><div class="product-meta">'+escapeHtml(p.country||'Empório Milão')+' · '+escapeHtml(p.category)+'</div><h3>'+escapeHtml(p.name)+'</h3><p>'+escapeHtml(p.descricao_curta||p.description||'')+'</p>'+wineVintageBadge(p)+productPriceHtml(p)+catalogDetailsButton(p)+'<button class="add" data-add="'+escapeHtml(p.id)+'">Adicionar à sacola +</button></div></article>',()=>{storefrontLimit+=catalogPageSize;renderProducts(true);});el.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>add(b.dataset.add))}
@@ -624,7 +670,7 @@ function cartProductArt(product){
  const image=product.image_url?'<img src="'+escapeHtml(product.image_url)+'" alt="'+escapeHtml(product.image_alt||product.name)+'" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.parentElement.classList.add(\'image-failed\');this.remove()">':'';
  return '<div class="cart-product-art'+(image?' has-image':'')+'">'+image+symbol+'</div>';
 }
-function saveCart(sync=true){const key=cartOwnerId?'milao_cart_'+cartOwnerId:'milao_cart_guest';try{localStorage.setItem(key,JSON.stringify(cart));localStorage.setItem('milao_gift_kits_'+(cartOwnerId||'guest'),JSON.stringify(giftKits));}catch(e){}document.getElementById('cartCount').textContent=Object.values(cart).reduce((total,quantity)=>total+(validOrderItemQuantity(quantity)?quantity:0),0)+giftKits.length;renderCart();if(sync&&cartOwnerId){clearTimeout(cartSaveTimer);cartSaveTimer=setTimeout(()=>persistCart(),250);}}
+function saveCart(sync=true){if(sync)cartRevision++;const key=cartOwnerId?'milao_cart_'+cartOwnerId:'milao_cart_guest';try{if(sync&&cartOwnerId)localStorage.setItem(cartDirtyKey(cartOwnerId),crypto.randomUUID());localStorage.setItem(key,JSON.stringify(cart));localStorage.setItem('milao_gift_kits_'+(cartOwnerId||'guest'),JSON.stringify(giftKits));}catch(e){}document.getElementById('cartCount').textContent=Object.values(cart).reduce((total,quantity)=>total+(validOrderItemQuantity(quantity)?quantity:0),0)+giftKits.length;renderCart();if(sync&&cartOwnerId){clearTimeout(cartSaveTimer);const owner=cartOwnerId;cartSaveTimer=setTimeout(async()=>{const ready=cartLoads;if(ready && !await ready.catch(()=>false))return;if(cartOwnerId===owner)await persistCart();},250);}}
 function hasUnavailableCartItems(entries) {
  return entries.some(([id,quantity])=>!validOrderItemQuantity(quantity)||!products.some(p=>p.id===id));
 }
@@ -655,20 +701,42 @@ const orderMethod = document.getElementById('orderMethod');
 const pickupInstructions = 'Retirada a combinar pelo WhatsApp';
 const orderAddress = document.getElementById('deliveryAddress');
 const paymentMethod = document.getElementById('paymentMethod');
+function restoreCheckout(owner, profile) {
+  const draft = readCheckoutDraft(sessionStorage,owner);
+  const defaults = {orderMethod:'delivery',paymentMethod:'pix',orderNotes:'',
+    customerPhone:profile?.phone ?? '',deliveryAddress:profile?.delivery_address ?? ''};
+  for (const id of checkoutFields) {
+    const field=document.getElementById(id);
+    const value=draft?.[id];
+    field.value=typeof value==='string' && (field.tagName!=='SELECT' || Array.from(field.options).some(option=>option.value===value))
+      ? value : defaults[id];
+  }
+  updateOrderFulfillment();
+}
+function rememberCheckout() {
+  const values=Object.fromEntries(checkoutFields.map(id=>[id,document.getElementById(id).value.slice(0,300)]));
+  saveCheckoutDraft(sessionStorage,currentUser?.id,values);
+}
+for(const id of checkoutFields)document.getElementById(id).addEventListener('input',rememberCheckout);
+const observationLabel = pickup => pickup ? 'Observação da retirada' : 'Observação da entrega';
 function updateOrderFulfillment() {
  const hasProducts = products.some(product => cart[product.id] > 0);
- const pickup = orderMethod.value === 'pickup';
+ const pickup = hasProducts ? orderMethod.value === 'pickup' : giftKits.length > 0 && giftKits.every(kit=>kit.quote.method==='pickup');
  document.getElementById('orderMethod').closest('.cart-fulfillment').hidden = !hasProducts;
  orderAddress.hidden = !hasProducts || pickup;
  orderAddress.required = hasProducts && !pickup;
  document.querySelector('label[for="deliveryAddress"]').hidden = orderAddress.hidden;
+ document.querySelector('label[for="orderNotes"]').textContent = observationLabel(pickup);
+ document.getElementById('orderNotes').placeholder = pickup
+   ? 'Opcional. Ex.: indicar quem fará a retirada' : 'Opcional. Ex.: indicar portaria ou ponto de referência';
  paymentMethod.querySelector('[value="cartao_entrega"]').textContent =
    pickup && hasProducts ? 'Cartão na retirada' : paymentLabels.cartao_entrega;
  document.getElementById('checkoutFulfillmentSummary').textContent = hasProducts
    ? (pickup ? pickupInstructions : 'Entrega no endereço informado')
    : 'Conforme as opções escolhidas nos kits.';
 }
-orderMethod.addEventListener('change', updateOrderFulfillment);
+orderMethod.addEventListener('change',()=>{updateOrderFulfillment();rememberCheckout();});
+paymentMethod.addEventListener('change',rememberCheckout);
 function showCartStep(step) {
  const first = step === 1;
  document.getElementById('cartReviewStep').hidden = !first;
@@ -684,24 +752,31 @@ document.getElementById('continueCheckout').onclick=()=>{if(!giftKits.length&&!O
 document.getElementById('backToCart').onclick=()=>showCartStep(1);
 document.getElementById('checkout').onclick=async()=>{
  const entries=Object.entries(cart);const kits=giftKits.map(k=>k.quote);if(!entries.length&&!kits.length){toast('Adicione produtos antes de finalizar.');showCartStep(1);return;}if(!currentUser){toast('Entre na sua conta para registrar o pedido.');document.getElementById('accountModal').classList.add('open');return;}
+ if(cartLoads || cartReadyOwner!==currentUser.id){toast('Aguarde a sincronização da sacola antes de finalizar.');return;}
  if(hasUnavailableCartItems(entries)){
    toast('Remova da sacola os produtos indisponíveis ou com quantidade inválida.');
    showCartStep(1);
    return;
  }
- const pickup = entries.length > 0 && orderMethod.value === 'pickup';
+ const pickup = entries.length ? orderMethod.value === 'pickup' : kits.every(kit=>kit.method==='pickup');
  const address = entries.length ? (pickup ? pickupInstructions : orderAddress.value.trim())
    : kits.every(k => k.method === 'pickup') ? pickupInstructions
    : kits.map(k => k.method === 'pickup' ? pickupInstructions : k.address).join(' | ').slice(0,300);
  const payment = paymentMethod.value;
  const orderNotes = document.getElementById('orderNotes');
  const notes = orderNotes.value.trim();
- if (entries.length && !pickup && address.length < 8) {
+ if (entries.length && !pickup && !validDeliveryAddress(address)) {
    toast('Informe o endereço completo para entrega.');
    orderAddress.focus();
    return;
  }
- const name=currentProfile?.full_name||currentUser.user_metadata?.full_name||'',phone=document.getElementById('customerPhone').value.trim()||currentProfile?.phone||'';if(!name||phone.replace(/\D/g,'').length<10){toast('Informe um WhatsApp válido para contato.');document.getElementById('customerPhone').focus();return;}
+ const name=currentProfile?.full_name||currentUser.user_metadata?.full_name||'';
+ const phoneField=document.getElementById('customerPhone');
+ const phone=normalizeWhatsApp(phoneField.value);
+ if(!phone){toast(whatsappError);phoneField.focus();return;}
+ if(!name){toast('Informe seu nome nas configurações da conta.');return;}
+ phoneField.value=phone;
+ rememberCheckout();
  const checkoutButton=document.getElementById('checkout');
  if(checkoutButton.disabled)return;
  checkoutButton.disabled=true;
@@ -713,28 +788,33 @@ document.getElementById('checkout').onclick=async()=>{
  if(entries.some(([id,quantity])=>cart[id]!==quantity||products.find(product=>product.id===id)?.price!==quotedPrices.get(id))){
    pendingWindow?.close();showCartStep(1);toast('A disponibilidade ou o preço mudou. Confira a sacola para continuar.');return;
  }
- await supa.from('profiles').update({phone,...(entries.length&&!pickup?{delivery_address:address}:{}),updated_at:new Date().toISOString()}).eq('id',buyerId);
- const {data:orderId,error}=await supa.rpc(kits.length?'create_order_with_gift_kits':'create_order',{p_customer_name:name,p_customer_phone:phone,p_delivery_address:address,p_payment_method:payment,p_items:items,p_notes:notes||null,...(kits.length?{p_kits:kits}:{})});if(error){if(pendingWindow)pendingWindow.close();console.error(error);toast(error.message||'Não foi possível salvar o pedido.');return;}
- let total=0;const lines=entries.map(([id,n])=>{const p=products.find(x=>x.id===id);total+=p.price*n;return '• '+n+'x '+p.name+' — '+brl(p.price*n);});
- for(const k of kits){
-   total+=Number(k.price);
+ const {data:orderId,error}=await supa.rpc(kits.length?'create_order_with_gift_kits':'create_order',{p_customer_name:name,p_customer_phone:phone,p_delivery_address:address,p_payment_method:payment,p_items:items,p_notes:notes||null,...(kits.length?{p_kits:kits}:{})});if(error || !orderId){pendingWindow?.close();toast('Não foi possível confirmar o pedido. Confira os dados e Meus pedidos antes de tentar novamente.');return;}
+ if(currentUser?.id!==buyerId){pendingWindow?.close();return;}
+ clearCheckoutDraft(sessionStorage,buyerId);restoreCheckout(null,currentProfile);cart={};giftKits=[];saveCart();closeCart();
+ const {data:registered,error:readError}=await supa.from('orders')
+   .select('id,customer_name,customer_phone,delivery_address,payment_method,notes,subtotal_amount,total_amount,gift_kits,order_items(product_name,quantity,unit_price,gift_kit_index)')
+   .eq('id',orderId).eq('user_id',buyerId).single();
+ if(currentUser?.id!==buyerId){pendingWindow?.close();return;}
+ if(readError || !registered){pendingWindow?.close();toast('Pedido registrado. Consulte Meus pedidos. Não foi possível abrir o WhatsApp com os dados confirmados.');return;}
+ const lines=registered.order_items.filter(item=>item.gift_kit_index==null).map(item=>
+   '• '+item.quantity+'x '+item.product_name+' — '+brl(Number(item.unit_price)*item.quantity));
+ for(const k of registered.gift_kits || []){
    const heading='Kit Presente · '+(GIFT_OCCASION[k.occasion]||k.occasion)+' — '+brl(Number(k.price));
    const delivery=k.method==='pickup'?pickupInstructions:'Entrega em '+k.address+' · data desejada '+k.date.split('-').reverse().join('/');
    lines.push([heading,'Itens e embalagem: '+k.items.map(item=>item.name).join(', '),delivery,'Cartão ('+k.style+'): '+(k.message||'Sem mensagem'),k.from?'De '+k.from:'',k.to?'Para '+k.to:''].filter(Boolean).join('\n'));
  }
  const fulfillment = entries.length
-   ? (pickup ? pickupInstructions : 'Entrega\nEndereço: ' + address)
+   ? (pickup ? pickupInstructions : 'Entrega\nEndereço: ' + registered.delivery_address)
    : 'Conforme indicado em cada kit';
- const paymentLabel = pickup && payment === 'cartao_entrega' ? 'Cartão na retirada' : paymentLabels[payment];
- const msg = ['Olá! Fiz um pedido pelo site do Empório Milão.', 'Pedido: ' + orderId,
-   'Cliente: ' + name, 'WhatsApp: ' + phone, 'Recebimento: ' + fulfillment,
-   'Pagamento: ' + paymentLabel, 'Observação da entrega: ' + (notes || 'Nenhuma'), '',
-   'Itens:', ...lines, '', 'Subtotal dos produtos: ' + brl(total),
+ const paymentLabel = pickup && registered.payment_method === 'cartao_entrega' ? 'Cartão na retirada' : paymentLabels[registered.payment_method];
+ const msg = ['Olá! Fiz um pedido pelo site do Empório Milão.', 'Pedido: ' + registered.id,
+   'Cliente: ' + registered.customer_name, 'WhatsApp: ' + registered.customer_phone, 'Recebimento: ' + fulfillment,
+   'Pagamento: ' + paymentLabel, observationLabel(pickup) + ': ' + (registered.notes || 'Nenhuma'), '',
+   'Itens:', ...lines, '', 'Subtotal: ' + brl(Number(registered.subtotal_amount)), 'Total: ' + brl(Number(registered.total_amount)),
    'Por favor, confirmem a disponibilidade e o valor final.'].join('\n');
- orderNotes.value='';cart={};giftKits=[];saveCart();closeCart();toast('Pedido registrado. Envie a mensagem pelo WhatsApp para a equipe confirmar os detalhes.');const url=waLink(msg);if(pendingWindow)pendingWindow.location=url;else window.location.href=url;
+ toast('Pedido registrado. Envie a mensagem pelo WhatsApp para a equipe confirmar os detalhes.');const url=waLink(msg);if(pendingWindow)pendingWindow.location=url;else window.location.href=url;
  } catch (error) {
    pendingWindow?.close();
-   console.error('Falha ao concluir a finalização.',error);
    toast('Não foi possível concluir a finalização. Confira seus pedidos antes de tentar novamente.');
  } finally { checkoutButton.disabled=false; }
 };
@@ -1953,21 +2033,25 @@ profileForm.onsubmit = async event => {
   const user = currentUser;
   if (!user) { toast('Entre na sua conta para alterar seus dados.'); return; }
   const full_name = document.getElementById('profileName').value.trim();
-  const phone = document.getElementById('profilePhone').value.trim();
+  const phone = normalizeWhatsApp(document.getElementById('profilePhone').value,true);
+  if(phone===null){toast(whatsappError);return;}
   const address = document.getElementById('profileAddress').value.trim();
   const email = document.getElementById('profileEmail').value.trim().toLowerCase();
   if (full_name.length < 2) { toast('Informe seu nome completo.'); return; }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { toast('Informe um e-mail válido.'); return; }
   const changingEmail = email !== String(user.email || '').toLowerCase();
   await saveProfile(async () => {
-    const { error: nameError } = await supa.auth.updateUser({ data: { full_name } });
-    if (nameError || currentUser?.id !== user.id) return { kind: 'other' };
-    const delivery_address = address;
-    const { error } = await supa.from('profiles').update({
-      full_name, phone, delivery_address, updated_at: new Date().toISOString(),
-    }).eq('id', user.id);
-    if (error || currentUser?.id !== user.id) return { kind: 'other' };
-    currentProfile = { ...currentProfile, full_name, phone, delivery_address };
+    if(currentUser?.id!==user.id)return {kind:'cancelled'};
+    const { data: saved, error } = await supa.from('profiles').update({
+      full_name, phone, delivery_address: address, updated_at: new Date().toISOString(),
+    }).eq('id',user.id).select('full_name,phone,delivery_address').single();
+    if(currentUser?.id!==user.id)return {kind:'cancelled'};
+    if(error || !saved)return {kind:'other'};
+    profileRevision++;
+    currentProfile = { ...currentProfile, ...saved };
+    if(normalizeWhatsApp(document.getElementById('profilePhone').value,true)===phone) {
+      document.getElementById('profilePhone').value=saved.phone??'';
+    }
     document.getElementById('accountStatus').textContent = 'Olá, ' + full_name + '. Seus dados e pedidos estão vinculados a esta conta.';
     if (!changingEmail) return { kind: 'ok', message: 'Dados da conta atualizados.' };
     const { error: emailError } = await supa.auth.updateUser({ email });

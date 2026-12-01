@@ -5,7 +5,7 @@ import { runInNewContext } from 'node:vm';
 
 const app = readFileSync(new URL('../src/js/app.js',import.meta.url),'utf8');
 const html = readFileSync(new URL('../index.html',import.meta.url),'utf8');
-const refresh = app.slice(app.indexOf('async function refreshAuth(){'), app.indexOf('let products='));
+const refresh = app.slice(app.indexOf('let authRefreshQueue = Promise.resolve();'), app.indexOf('let products='));
 const user = { id:'mock-id', email:'mock@example.test' };
 const session = { user };
 function node() {
@@ -32,7 +32,7 @@ function environment(assurance, requirement, result = {}) {
     maybeSingle: () => ({data:{}}), limit: () => ({data:[]}),
   };
   const context = {
-    recoveryOpen:false,
+    recoveryOpen:false, cartReadyOwner:null, sessionStorage:{}, clearCheckoutDraft(){}, restoreCheckout(){},
     dedicatedSalesSession:false,
     isAdminDashboardOpen: () => false,
     readAssurance: async ()=>assurance,

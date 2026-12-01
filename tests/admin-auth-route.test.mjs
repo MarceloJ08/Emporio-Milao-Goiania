@@ -70,11 +70,11 @@ test('o acesso a vendas pelo perfil usa a sessão da aba e mantém a guarda da R
   await button.onclick();
   assert.equal(calls, 1);
 
-  const open = app.slice(app.indexOf('async function openSalesPanel('),
+  const open = app.slice(app.indexOf('let salesPanelOpening;'),
     app.indexOf('async function renderSalesWorkspace('));
   const checked = [];
   const outcome = runInNewContext(open + '\nopenSalesPanel();', {
-    recoveryOpen: false, refreshAuth: async () => ({user: {id:'fixture'}}),
+    recoveryOpen: false, currentUser:{id:'fixture'}, document:{body:{classList:{contains:()=>false}}}, refreshAuth: async () => ({user: {id:'fixture'}}),
     mfaChallenge: {isOpen: () => false}, mfaEnrollmentUserId: null,
     supa: {rpc(name) { checked.push(name); return {data:false}; }},
     toast() {}
