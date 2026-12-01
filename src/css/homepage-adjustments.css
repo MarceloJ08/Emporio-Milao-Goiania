@@ -1,0 +1,60 @@
+/* Homepage only. Keep the original logo ratio and reserve room for navigation. */
+.nav .emporio-brand-link .emporio-brand-image {
+  width: clamp(180px, 19.5vw, 264px);
+}
+.catalog-layout {
+  display: grid;
+  grid-template-columns: minmax(178px, 214px) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(18px, 2.5vw, 34px);
+}
+.catalog-results { min-width: 0; }
+.catalog-results .catalog-toolbar {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.catalog-results #catalogCountry[hidden] { display: none; }
+.catalog-origins {
+  padding: 16px;
+  background: #f8f1e5;
+  color: #38251b;
+  border: 1px solid #d7c4aa;
+  border-radius: 6px;
+  min-width: 0;
+  scroll-margin-top: 115px;
+}
+.catalog-origins h3 { margin: 0 0 10px; font-size: 1.25rem; }
+#countryList { display: grid; gap: 3px; }
+#countryList button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 7px 10px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  font-size: .875rem;
+  text-align: left;
+  cursor: pointer;
+}
+#countryList button:hover { background: #eee0cc; }
+#countryList button[aria-pressed="true"] {
+  background: #4b3023;
+  color: #fff8eb;
+  font-weight: 700;
+}
+#countryList button:focus-visible { outline: 2px solid #79512d; outline-offset: 2px; }
+#countryList img { display: block; flex: none; object-fit: cover; border-radius: 2px; }
+@media (max-width: 1100px) {
+  .nav .emporio-brand-link .emporio-brand-image { width: clamp(149px, 18vw, 206px); }
+}
+@media (max-width: 760px) {
+  .nav .emporio-brand-link .emporio-brand-image { width: clamp(138px, 41vw, 180px); }
+  .catalog-layout { grid-template-columns: minmax(0, 1fr); }
+  .catalog-origins { padding: 12px 10px 8px; scroll-margin-top: 85px; }
+  #countryList { display: flex; overflow-x: auto; gap: 6px; padding: 3px 3px 7px; }
+  #countryList button { flex: none; white-space: nowrap; border-color: #d7c4aa; }
+  .catalog-results .catalog-toolbar { grid-template-columns: minmax(0, 1fr); }
+}

@@ -720,7 +720,10 @@ document.getElementById('checkout').onclick=async()=>{
  cart={};giftKits=[];saveCart();closeCart();toast('Pedido registrado! Abrindo o WhatsApp.');const url=waLink(msg);if(pendingWindow)pendingWindow.location=url;else window.location.href=url;
  } finally { checkoutButton.disabled=false; }
 };
-document.getElementById('catalogCountry').addEventListener('change',renderProducts);
+document.getElementById('catalogCountry').addEventListener('change', () => {
+  syncCountryButtons();
+  renderProducts();
+});
 document.getElementById('search').addEventListener('input',renderProducts);document.getElementById('sort').addEventListener('change',renderProducts);
 
 let currentCollection=null;
@@ -809,15 +812,50 @@ collectionPrice.addEventListener('change',()=>{
 document.getElementById('backHome').onclick=()=>closeCollection();
 window.addEventListener('popstate',()=>{if(recoveryOpen)return;if(new URLSearchParams(location.search).get('admin')==='1'){openAdminPanel(true);}else if(new URLSearchParams(location.search).get('vendas')==='1'){openSalesPanel(true);}else if(document.body.classList.contains('admin-mode')){document.body.classList.remove('admin-mode','sales-mode');document.getElementById('adminPage').hidden=true;}const route=collectionFromUrl();if(route){currentCollection=route;renderCollection();}else closeCollection(false);});
 
+const countryFlags = {
+  'África do Sul':'za', 'Alemanha':'de', 'Argentina':'ar', 'Austrália':'au',
+  'Bolívia':'bo', 'Brasil':'br', 'Chile':'cl', 'Coreia do Sul':'kr',
+  'Escócia':'gb-sct', 'Espanha':'es', 'Estados Unidos':'us', 'França':'fr',
+  'Hungria':'hu', 'Inglaterra':'gb-eng', 'Israel':'il', 'Itália':'it',
+  'Japão':'jp', 'Líbano':'lb', 'Nova Zelândia':'nz', 'Peru':'pe',
+  'Portugal':'pt', 'Uruguai':'uy', 'Áustria':'at', 'Grécia':'gr',
+  'Geórgia':'ge', 'México':'mx', 'Canadá':'ca', 'Suíça':'ch'
+};
+
+function syncCountryButtons() {
+  const selected = document.getElementById('catalogCountry').value;
+  document.querySelectorAll('#countryList button').forEach(button => {
+    button.setAttribute('aria-pressed', String(button.value === selected));
+  });
+}
+
 function renderCountries() {
-  const published=products.filter(isWine).map(product=>product.country).filter(Boolean);
-  const origins=[...new Set(published.length?published:countries.map(([name])=>name))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
-  document.getElementById('countryList').replaceChildren(...origins.map(country=>{
-    const link=document.createElement('a');
-    link.href='/?'+new URLSearchParams({colecao:'Vinhos',pais:country});
-    link.textContent=country;
-    return link;
+  const origins = [...new Set(products.filter(isWine).map(product => product.country).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  const list = document.getElementById('countryList');
+  const select = document.getElementById('catalogCountry');
+  list.replaceChildren(...['', ...origins].map(country => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.value = country;
+    const code = countryFlags[country];
+    if (code) {
+      const flag = document.createElement('img');
+      flag.src = 'https://flagcdn.com/w40/' + code + '.png';
+      flag.alt = '';
+      flag.width = 22;
+      flag.height = 15;
+      flag.addEventListener('error', () => flag.remove(), { once: true });
+      button.append(flag);
+    }
+    button.append(country || 'Todos os países');
+    button.onclick = () => {
+      select.value = country;
+      select.dispatchEvent(new Event('change'));
+    };
+    return button;
   }));
+  syncCountryButtons();
 }
 
 const signupConfirmation = setupSignupConfirmation({ auth: supa.auth, policy: emailPolicy, callback: signupReturn, recovery: recoveryReturn });
