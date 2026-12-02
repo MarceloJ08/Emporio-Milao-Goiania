@@ -4,7 +4,6 @@ import {fileURLToPath} from 'node:url';
 
 const root = realpathSync(fileURLToPath(new URL('../', import.meta.url)));
 const output = join(root, 'public-build');
-const cloudflare = process.argv.includes('--cloudflare');
 const publicFiles = [
   'index.html',
   'src/icons.svg',
@@ -59,7 +58,7 @@ function publicFile(path) {
   return source;
 }
 
-// The Vercel function is built separately. Additional API routes need explicit review.
+// API code is bundled into the Worker, outside the static assets directory.
 const apiEntries = readdirSync(join(root, 'api'));
 if (apiEntries.length !== 1 || apiEntries[0] !== 'catalog.mjs') {
   throw new Error('O diretório api deve conter somente catalog.mjs.');
@@ -89,5 +88,5 @@ for (const path of publicFiles) {
   mkdirSync(dirname(destination), {recursive: true});
   copyFileSync(source, destination);
 }
-if (cloudflare) copyFileSync(publicFile('cloudflare/_headers'), join(output, '_headers'));
+copyFileSync(publicFile('cloudflare/_headers'), join(output, '_headers'));
 console.log('Pacote público: ' + publicFiles.length + ' arquivos estáticos.');

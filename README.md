@@ -1,10 +1,10 @@
 # Empório Milão — código e operação
 
-O [painel das assistentes](https://emporio-milao-goiania.vercel.app/?vendas=1) faz parte da loja. Entre com uma conta da equipe e abra **Painel de vendas** no menu da conta.
+O [painel das assistentes](https://emporio-milao-goiania.cromsolucoesdigitais.workers.dev/?vendas=1) faz parte da loja. Entre com uma conta da equipe e abra **Painel de vendas** no menu da conta.
 
 ### Skills do projeto
 
-As 227 skills usadas no desenvolvimento estão registradas em `skills.lock.json`, com a origem e a revisão de cada coleção. Em uma nova cópia do repositório, com Python e Codex instalados, execute `python scripts/install_project_skills.py`. O instalador coloca as skills em `.agents/skills/` nesta pasta. Os arquivos de cada coleção seguem os termos do respectivo repositório.
+As skills usadas no desenvolvimento estão registradas em `skills.lock.json`, com a origem e a revisão de cada coleção. Em uma nova cópia do repositório, com Python e Codex instalados, execute `python scripts/install_project_skills.py`. O instalador coloca as skills em `.agents/skills/` nesta pasta. Os arquivos de cada coleção seguem os termos do respectivo repositório.
 
 ## Estrutura
 - `index.html`: ponto de entrada da loja.
@@ -14,13 +14,13 @@ As 227 skills usadas no desenvolvimento estão registradas em `skills.lock.json`
 - `docs/SECURITY.md`: limites de acesso e checklist operacional.
 
 ## Tecnologias
-Frontend estático em HTML, CSS e JavaScript (ES modules). **Não existe código Java neste projeto**; JavaScript é uma linguagem diferente. O backend de dados/autenticação é Supabase (PostgreSQL/Auth/RLS), hospedado e publicado pela Vercel.
+Frontend estático em HTML, CSS e JavaScript (ES modules). **Não existe código Java neste projeto**; JavaScript é uma linguagem diferente. A loja e a rota `/api/catalog` são publicadas no Cloudflare Workers. O Supabase fornece dados, autenticação e controle de acesso (PostgreSQL/Auth/RLS).
 
 ## Banco de dados e migrations
 O histórico remoto do Supabase está registrado em `docs/REMOTE_MIGRATION_HISTORY.md`. Há scripts históricos aplicados em produção que ainda precisam ser recuperados para que o banco possa ser reconstruído integralmente do zero; não recrie esses SQLs por suposição.
 
 ## Desenvolvimento
-A raiz do projeto deve continuar sendo a raiz de deploy da Vercel: o arquivo `index.html` importa os ativos por caminhos absolutos em `/src/`. Cada alteração na branch `main` aciona o deploy Git da Vercel.
+Use `npm --prefix cloudflare ci`, `npm --prefix cloudflare run build` e `npm --prefix cloudflare run dev` para rodar localmente. O Worker serve apenas o pacote `public-build` e executa `/api/catalog` separadamente. A branch `main` aciona o deploy automático na Cloudflare. As prévias exigem Cloudflare Access.
 
 ## Segredos
 Nunca commitar arquivos `.env`, tokens, senhas, service-role/secret keys, dumps com dados pessoais ou planilhas de estoque contendo informações internas. O frontend pode conter apenas a chave Supabase publishable/anon, pois ela é pública por definição e deve sempre estar protegida por RLS e grants mínimos.

@@ -130,7 +130,6 @@
                       "skills/usability-tester",
                       "skills/ux-designer",
                       "skills/valkey",
-                      "skills/vercel-deployment",
                       "skills/vite",
                       "skills/vitest-testing",
                       "skills/zod-validation",
@@ -256,12 +255,9 @@
         "revision":  "5a37a6329fbad3666c3207392a6a7c0110e92efb",
         "paths":  [
                       "skills/composition-patterns",
-                      "skills/deploy-to-vercel",
                       "skills/react-best-practices",
                       "skills/react-native-skills",
                       "skills/react-view-transitions",
-                      "skills/vercel-cli-with-tokens",
-                      "skills/vercel-optimize",
                       "skills/web-design-guidelines",
                       "skills/writing-guidelines"
                   ]

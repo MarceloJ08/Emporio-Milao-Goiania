@@ -13,13 +13,13 @@ A vitrine, o catálogo ativo e as informações comerciais necessárias à compr
 ## Segredos e repositório
 - Nunca versionar senhas, tokens, service-role/secret keys, arquivos .env ou planilhas operacionais.
 - A chave publishable/anon usada pelo frontend não é um segredo; RLS e grants são a barreira real.
-- O repositório deve ser configurado como **Private** no GitHub e o acesso concedido somente a pessoas nominalmente autorizadas. A conexão Vercel-GitHub deve ser testada após essa alteração.
+- O repositório deve ser configurado como **Private** no GitHub e o acesso concedido somente a pessoas nominalmente autorizadas. A integração GitHub–Cloudflare deve continuar restrita ao projeto.
 - Proteger a branch `main`: exigir revisão, impedir force-push e exclusão, e restringir quem pode publicar.
 
-## Vercel
-- SSO/Deployment Protection está habilitado para deployments abrangidos pela configuração atual.
-- Não aplicar proteção por senha ao domínio público da loja, pois o catálogo é destinado a clientes.
-- Manter previews protegidos por SSO e revisar acessos do time.
+## Cloudflare Workers
+- A loja pública usa `emporio-milao-goiania.cromsolucoesdigitais.workers.dev`. As prévias exigem Cloudflare Access e os builds automáticos de preview ficam desativados.
+- O Worker serve somente os arquivos permitidos no build de `public-build`. Testes, fixtures, migrations, backups e segredos ficam fora do pacote público.
+- O [registro do SEC-01](https://github.com/MarceloJ08/Emporio-Milao-Goiania/pull/6) preserva a evidência do incidente e da correção. As URLs históricas das imagens são interpretadas como caminhos locais, sem acessar a hospedagem anterior.
 
 ## Supabase Auth
 - Exigir confirmação de e-mail para contas internas.

@@ -7,7 +7,6 @@
 # Dependencies and local tooling
 node_modules/
 .agents/skills/
-.vercel/
 .DS_Store
 Thumbs.db
 

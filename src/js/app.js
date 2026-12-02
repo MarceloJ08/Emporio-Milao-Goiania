@@ -11,7 +11,7 @@ import { salesOrderStatus, salesPaymentStatus } from './sales-feedback.mjs';
 import { hasPendingSaleOperation, registerSaleOperation } from './sale-operation.mjs';
 import { PROFILE_FIELDS, GIFT_OCCASION } from './catalog-profile.mjs';
 import { ALCOHOL_FREE_COLLECTION, ALCOHOL_FREE_WINES, EXTRA_COLLECTIONS, PREMIUM_WINE_PRICE, catalogWineType, isAlcoholFreeCollection, matchExtraCollection, matchWineCollection } from './catalog-collections.mjs';
-import {authProject,listingColumns} from './catalog-source.mjs';
+import {authProject,catalogImageUrl,listingColumns} from './catalog-source.mjs?v=cloudflare-only';
 import { matchesCatalogSearch, matchesWineShortcut, wineShortcuts, wineVintage } from './catalog-shopping.mjs';
 
 const favoritesKey='milao_catalog_favorites';
@@ -32,7 +32,7 @@ let cartLoadSequence=0;
 let experiences;
 async function runCatalogExperience(method,...args) {
  try {
-   experiences ||= import('./catalog-experiences.mjs').then(module=>{
+   experiences ||= import('./catalog-experiences.mjs?v=cloudflare-only').then(module=>{
      module.configureFeatures({supa,catalogPrice,add,openCart,waLink,toast,favoriteButton,saveGiftKit:kit=>{
        const existing=giftKits.findIndex(item=>item.id===kit.id);
        if(existing>=0)giftKits.splice(existing,1,kit);
@@ -258,7 +258,7 @@ async function refreshProducts(){
   const day=storeDay();
   products=(data||[]).filter(p=>p.categoria_kit!=='embalagem').map(p=>{
     const price=catalogPrice(p,day);
-    return {...p,price,regularPrice:Number(p.price),oldPrice:price<Number(p.price)?Number(p.price):Number(p.compare_at_price)||null};
+    return {...p,image_url:catalogImageUrl(p.image_url),price,regularPrice:Number(p.price),oldPrice:price<Number(p.price)?Number(p.price):Number(p.compare_at_price)||null};
   });
   renderFilters();renderProducts();renderCountries();
   if(currentCollection)renderCollectionProducts();
@@ -1925,7 +1925,7 @@ async function loadAdminDashboard({background = false} = {}){
   '<label>Publicação<select name="publication" class="admin-filter"><option value="">Todos</option><option value="true">Publicado</option><option value="false">Oculto</option></select></label>'+
   '<label>Promoção<select name="promotion" class="admin-filter"><option value="">Todas</option><option value="true">Com promoção</option><option value="false">Sem promoção</option></select></label>'+
   '<button type="button" id="clearAdminProductFilters" class="admin-secondary">Limpar filtros</button></form><p id="adminProductMatches" role="status"></p>';
- const productAdminRows=productRows.map(p=>'<tr data-catalog-product="'+escapeHtml(p.id)+'"><td><div class="admin-product-cell">'+(p.image_url?'<img src="'+escapeHtml(p.image_url)+'" alt="" loading="lazy">':'<span class="admin-product-placeholder">M</span>')+'<b>'+escapeHtml(p.name)+'</b></div></td><td>'+escapeHtml(p.category||'')+'</td><td>'+brl(Number(p.price))+(p.compare_at_price&&Number(p.compare_at_price)>Number(p.price)?'<br><small class="admin-old-price">'+brl(Number(p.compare_at_price))+' · '+Math.round((1-Number(p.price)/Number(p.compare_at_price))*100)+'% OFF</small>':'')+'</td><td>'+(p.active?'Publicado':'Oculto')+'</td><td><button class="admin-secondary" type="button" data-edit="'+escapeHtml(p.id)+'">Editar</button> <button class="admin-secondary" type="button" data-toggle="'+escapeHtml(p.id)+'" data-active="'+p.active+'">'+(p.active?'Ocultar':'Publicar')+'</button></td></tr>').join('');
+ const productAdminRows=productRows.map(p=>'<tr data-catalog-product="'+escapeHtml(p.id)+'"><td><div class="admin-product-cell">'+(catalogImageUrl(p.image_url)?'<img src="'+escapeHtml(catalogImageUrl(p.image_url))+'" alt="" loading="lazy">':'<span class="admin-product-placeholder">M</span>')+'<b>'+escapeHtml(p.name)+'</b></div></td><td>'+escapeHtml(p.category||'')+'</td><td>'+brl(Number(p.price))+(p.compare_at_price&&Number(p.compare_at_price)>Number(p.price)?'<br><small class="admin-old-price">'+brl(Number(p.compare_at_price))+' · '+Math.round((1-Number(p.price)/Number(p.compare_at_price))*100)+'% OFF</small>':'')+'</td><td>'+(p.active?'Publicado':'Oculto')+'</td><td><button class="admin-secondary" type="button" data-edit="'+escapeHtml(p.id)+'">Editar</button> <button class="admin-secondary" type="button" data-toggle="'+escapeHtml(p.id)+'" data-active="'+p.active+'">'+(p.active?'Ocultar':'Publicar')+'</button></td></tr>').join('');
  content.innerHTML=
  '<section class="admin-welcome" style="display:flex;align-items:center;gap:18px;margin:0 0 22px;padding:22px 26px;border:1px solid #e9e3da;border-left:4px solid #9b7955;border-radius:14px;background:#f8f6f2;color:#292724;box-shadow:0 5px 18px rgba(35,31,27,.045)"><div style="flex:0 0 42px;width:42px;height:42px;display:grid;place-items:center;border-radius:50%;background:#eee8df;color:#806548;font-family:Georgia,serif;font-size:22px">M</div><div style="min-width:0"><div style="font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#8a755d;font-weight:700;margin-bottom:5px">EMPÓRIO MILÃO · CENTRAL DE GESTÃO</div><h2 style="font-family:Georgia,serif;font-size:clamp(21px,3vw,28px);font-weight:500;line-height:1.2;margin:0 0 5px;color:#292724">Seja bem-vindo, Sr. Luiz, ao controle da sua empresa.</h2><p style="font-size:13px;line-height:1.5;color:#6d6861;margin:0">Acompanhe os resultados e a operação em um só lugar.</p></div></section>'+
  '<div class="admin-kpis"><div class="admin-kpi"><small>Faturamento recebido líquido</small><strong data-finance-field="revenue_paid">'+brl(Number(stats.revenue_paid||0))+'</strong><em>Pagos, inclusive cancelados sem estorno</em></div><div class="admin-kpi"><small>Recebimentos brutos</small><strong data-finance-field="revenue_gross">'+brl(Number(stats.revenue_gross||0))+'</strong><em>Pagos e estornados</em></div><div class="admin-kpi"><small>Estornos registrados</small><strong data-finance-field="refunds_total">'+brl(Number(stats.refunds_total||0))+'</strong><em>Valor integral dos pedidos estornados</em></div><div class="admin-kpi"><small>Vendas não canceladas</small><strong data-finance-field="sales_total">'+brl(Number(stats.sales_total||0))+'</strong><em>Valor total dos pedidos válidos</em></div><div class="admin-kpi"><small>Valores a receber</small><strong data-finance-field="pending_amount">'+brl(Number(stats.pending_amount||0))+'</strong><em data-finance-field="pending_count">'+Number(stats.orders_pending||0)+' pedido(s) não pagos</em></div><div class="admin-kpi"><small>Total de pedidos</small><strong data-finance-field="orders_total">'+Number(stats.orders_total||0)+'</strong><em data-finance-field="payment_counts">'+Number(stats.orders_paid||0)+' pagos · '+Number(stats.orders_pending||0)+' pendentes</em></div><div class="admin-kpi"><small>Pedidos confirmados</small><strong data-finance-field="orders_confirmed">'+Number(stats.orders_confirmed||0)+'</strong><em>Confirmados ou em andamento</em></div></div>'+
@@ -1986,7 +1986,7 @@ async function loadAdminDashboard({background = false} = {}){
    if(wine)promoPrice.max=(Number(wine.price)-.01).toFixed(2);
    else promoPrice.removeAttribute('max');
    promoPreview.innerHTML=wine?
-     (wine.image_url?'<img src="'+escapeHtml(wine.image_url)+'" alt="" loading="lazy">':'')+
+     (catalogImageUrl(wine.image_url)?'<img src="'+escapeHtml(catalogImageUrl(wine.image_url))+'" alt="" loading="lazy">':'')+
      '<div><b>'+escapeHtml(wine.name)+'</b><small>Preço normal · '+brl(Number(wine.price))+'</small></div>':
      '<p>Selecione um vinho do catálogo.</p>';
  };
