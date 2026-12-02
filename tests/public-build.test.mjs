@@ -23,11 +23,12 @@ test('publica somente o artefato estático e preserva as rotas públicas', async
 
   const image = (await readdir(join(output, 'src/images/catalogo')))[0];
   const pages = ['/', '/visual-anterior', '/src/css/styles.css', '/src/js/app.js',
-    '/src/entrada/intro.js', '/src/js/sale-receipt.mjs', '/src/images/catalogo/' + image];
+    '/src/entrada/intro.js', '/src/js/sale-receipt.mjs', '/src/js/checkout-operation.mjs', '/src/images/catalogo/' + image];
   const app = await readFile(join(output, 'src/js/app.js'), 'utf8');
   if (app.includes("'./admin-products.mjs'")) pages.push('/src/js/admin-products.mjs');
   const privateUrls = ['/tests/sale-browser-fixture.mjs', '/tests/sale-idempotency-postgres.cjs',
-    '/tests/public-build.test.mjs', '/scripts/build-public.mjs', '/docs/SECURITY.md',
+    '/tests/public-build.test.mjs', '/tests/checkout-operation.test.mjs', '/tests/checkout-idempotency-postgres.cjs',
+    '/supabase/migrations/20261202160000_online_checkout_idempotency.sql', '/scripts/build-public.mjs', '/docs/SECURITY.md',
     '/supabase/migrations/20261201173000_admin_finance_recorded_refunds.sql', '/backups/production.7z',
     '/.git/config', '/.env', '/fixture-admin-client.mjs', '/reset', '/api/reset', '/api/catalog.mjs'];
   const httpFetch = globalThis.fetch;

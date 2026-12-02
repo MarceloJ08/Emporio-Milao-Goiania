@@ -38,6 +38,7 @@ const publicFiles = [
   'src/js/catalog-profile.mjs',
   'src/js/catalog-shopping.mjs',
   'src/js/catalog-source.mjs',
+  'src/js/checkout-operation.mjs',
   'src/js/customer-journey.mjs',
   'src/js/email-requests.mjs',
   'src/js/gift-experience.mjs',
