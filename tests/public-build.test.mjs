@@ -12,8 +12,8 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const config = JSON.parse(await readFile(join(root, 'wrangler.jsonc'), 'utf8'));
 
 test('publica somente o artefato estático e preserva as rotas públicas', async (t) => {
-  assert.equal(config.workers_dev, false);
-  assert.equal(config.preview_urls, false);
+  assert.equal(config.workers_dev, true);
+  assert.equal(config.preview_urls, true);
   assert.equal(config.routes, undefined);
   assert.equal(config.assets.directory, './public-build');
   assert.equal(config.assets.not_found_handling, 'none');

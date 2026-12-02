@@ -1,3 +1,4 @@
+import { loadAdminProducts, matchesAdminProduct } from './admin-products.mjs';
 import { normalizeWhatsApp, whatsappError, validDeliveryAddress, mergeCartItems, checkoutFields, readCheckoutDraft, saveCheckoutDraft, clearCheckoutDraft } from './customer-journey.mjs';
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.119.0";
 import { bindEmailFeedback, createEmailPolicy, emailErrorKind, withEmailTimeout } from './email-requests.mjs';
@@ -219,6 +220,8 @@ let adminRefreshInFlight = false;
 let adminDashboardRequest = 0;
 let adminOrderFeed = null;
 let activeAdminArea = 'finance';
+let adminOrderQuery = {search:'',filter:'all',cursors:[null]};
+let adminOrderSearchTimer;
 let catalogLoadedDay = null;
 let catalogLoadedAt = 0;
 let catalogRequest = null;
@@ -368,6 +371,22 @@ function showAdminWelcomeNotification(userId){
 let authRefreshQueue = Promise.resolve();
 let profileRevision = 0;
 
+let customerOrdersRequest = 0;
+async function refreshCustomerOrders(userId) {
+  const request=++customerOrdersRequest;
+  const box=document.getElementById('customerOrders');
+  const {data:orders,error:ordersError}=await supa.from('orders').select('id,status,payment_status,total_amount,created_at,order_items(product_name,quantity)').eq('user_id',userId).order('created_at',{ascending:false}).limit(20);
+  if(currentUser?.id!==userId || request!==customerOrdersRequest)return;
+  if(ordersError){if(!box.querySelector?.('.customer-order'))box.textContent='Não foi possível carregar seus pedidos agora.';}
+  else if(!orders?.length){box.innerHTML='<h3>Meus pedidos</h3><p>Você ainda não fez nenhum pedido.</p>';}
+  else{
+    const labels={received:'Recebido',confirmed:'Confirmado',preparing:'Em preparação',out_for_delivery:'Saiu para entrega',completed:'Concluído',cancelled:'Cancelado'};
+    const payments={pending:'Aguardando pagamento',paid:'Pagamento confirmado',failed:'Pagamento não realizado',refunded:'Pagamento estornado'};
+    box.innerHTML='<h3>Meus pedidos</h3>'+orders.map(o=>'<article class="customer-order"><b>Pedido #'+escapeHtml(o.id.slice(0,8))+'</b><div class="customer-order-statuses"><span'+(o.status==='cancelled'?' class="customer-order-cancelled"':'')+'>'+escapeHtml(labels[o.status]||o.status)+'</span><span class="customer-payment-status">'+escapeHtml(payments[o.payment_status]||'Pagamento não informado')+'</span></div><small>'+new Date(o.created_at).toLocaleString('pt-BR')+' · '+brl(Number(o.total_amount))+'</small><p>'+((o.order_items||[]).map(i=>escapeHtml(i.quantity+'x '+i.product_name)).join(' · '))+'</p></article>').join('');
+  }
+}
+
+
 function refreshAuth(){
   // Login and the SDK auth callback can both run during the same transition.
   const refresh = authRefreshQueue.then(updateAuthState);
@@ -428,6 +447,7 @@ async function updateAuthState(){
   mfaSettings.retain(nextUser?.id || mfaEnrollmentUserId);
   const changed=currentUser?.id!==nextUser?.id;
   const previousUserId=currentUser?.id;
+  if(changed){customerOrdersRequest++;document.getElementById('customerOrders').textContent='';}
   currentUser=nextUser;isAdmin=false;isSalesStaff=false;
   if(changed){
     currentProfile=null;
@@ -469,14 +489,7 @@ async function updateAuthState(){
     salesOpenButton.hidden = !isSalesStaff;
     adminOpenButton.hidden = !isAdmin;
     accountPanels.hidden = !isSalesStaff && !isAdmin;
-    const {data:orders,error:ordersError}=await supa.from('orders').select('id,status,total_amount,created_at,order_items(product_name,quantity)').eq('user_id',currentUser.id).order('created_at',{ascending:false}).limit(20);
-    const box=document.getElementById('customerOrders');
-    if(ordersError){box.textContent='Não foi possível carregar seus pedidos agora.';}
-    else if(!orders?.length){box.innerHTML='<h3>Meus pedidos</h3><p>Você ainda não fez nenhum pedido.</p>';}
-    else{
-      const labels={received:'Recebido',confirmed:'Confirmado',preparing:'Em preparação',out_for_delivery:'Saiu para entrega',completed:'Concluído',cancelled:'Cancelado'};
-      box.innerHTML='<h3>Meus pedidos</h3>'+orders.map(o=>'<article class="customer-order"><b>Pedido #'+escapeHtml(o.id.slice(0,8))+'</b><span'+(o.status==='cancelled'?' class="customer-order-cancelled"':'')+'>'+escapeHtml(labels[o.status]||o.status)+'</span><small>'+new Date(o.created_at).toLocaleString('pt-BR')+' · '+brl(Number(o.total_amount))+'</small><p>'+((o.order_items||[]).map(i=>escapeHtml(i.quantity+'x '+i.product_name)).join(' · '))+'</p></article>').join('');
-    }
+    await refreshCustomerOrders(currentUser.id);
     await cartLoading;
   }else{
     document.getElementById('accountStatus').textContent='Entre com seu e-mail e senha ou crie sua conta.';document.getElementById('accountBtn').textContent='Entrar';
@@ -1232,6 +1245,13 @@ resetPassword.onsubmit = async event => {
 };
 
 document.getElementById('logoutBtn').onclick=async()=>{const {error}=await supa.auth.signOut({scope:'local'});if(error){toast(error.message);return;}if(document.body.classList.contains('sales-mode'))closeAdminPage();toast('Você saiu da sua conta nesta tela.');await refreshAuth();};
+function refreshVisibleCustomerOrders(){
+  if(!document.hidden && currentUser && document.getElementById('accountModal').classList.contains('open')){
+    void refreshCustomerOrders(currentUser.id).catch(()=>{});
+  }
+}
+setInterval(refreshVisibleCustomerOrders,20_000);
+document.addEventListener('visibilitychange',refreshVisibleCustomerOrders);
 document.getElementById('accountBtn').onclick=async()=>{
   await refreshAuth();
   if (mfaChallenge.isOpen() || mfaEnrollmentUserId || signupConfirmation.showIfPending()) return;
@@ -1687,6 +1707,8 @@ function stopAdminRefresh() {
  pauseAdminRefresh();
  adminRefreshDueAt = null;
  adminDashboardRequest++;
+ clearTimeout(adminOrderSearchTimer);
+ adminOrderQuery={search:'',filter:'all',cursors:[null]};
  if(adminOrderFeed){
   const channel=adminOrderFeed;
   adminOrderFeed=null;
@@ -1787,19 +1809,42 @@ function updateOrderStatusChart(statusChart,orders){
 }
 
 function applyAdminOrderFilter(content){
- const query=content.querySelector('#adminOrderSearch').value.toLowerCase();
- const filter=content.querySelector('#adminOrderFilter').value;
- for(const card of content.querySelectorAll('#adminOrdersList .admin-order-card')){
-  const payment=card.querySelector('[data-payment-status]').value;
-  const cancelled=card.querySelector('[data-order-status]').value==='cancelled';
-  card.style.display=(card.textContent.toLowerCase().includes(query)&&
-   (filter==='all'||(filter==='cancelled'&&cancelled)||filter===payment))?'':'none';
- }
+ clearTimeout(adminOrderSearchTimer);
+ adminDashboardRequest++;
+ adminOrderQuery={search:content.querySelector('#adminOrderSearch').value.trim(),
+   filter:content.querySelector('#adminOrderFilter').value,cursors:[null]};
+ adminOrderSearchTimer=setTimeout(()=>void loadAdminDashboard({background:true}),180);
 }
 
-function updateAdminFinancialView(content,stats,orders,methods,ordersHtml){
+function updateAdminOrderPaging(content, orders, hasMore){
+ const next=content.querySelector('#adminOrderNext');
+ const previous=content.querySelector('#adminOrderPrevious');
+ const counter=content.querySelector('#adminOrderPage');
+ if(!next || !previous || !counter)return;
+ next.disabled=!hasMore;
+ previous.disabled=adminOrderQuery.cursors.length===1;
+ counter.textContent='Página '+adminOrderQuery.cursors.length;
+ next.onclick=()=>{
+   const last=orders.at(-1);
+   if(!last||next.disabled)return;
+   next.disabled=true;
+   adminOrderQuery.cursors.push({at:last.created_at,id:last.id});
+   void loadAdminDashboard({background:true});
+ };
+ previous.onclick=()=>{
+   if(previous.disabled)return;
+   previous.disabled=true;
+   adminOrderQuery.cursors.pop();
+   void loadAdminDashboard({background:true});
+ };
+}
+
+function updateAdminFinancialView(content,stats,chart,methods,ordersHtml,orders,hasMore){
  const fields={
   revenue_paid:brl(Number(stats.revenue_paid||0)),
+  revenue_gross:brl(Number(stats.revenue_gross||0)),
+  refunds_total:brl(Number(stats.refunds_total||0)),
+  refunds_without_evidence:Number(stats.refunds_without_evidence||0),
   sales_total:brl(Number(stats.sales_total||0)),
   pending_amount:brl(Number(stats.pending_amount||0)),
   orders_total:Number(stats.orders_total||0),
@@ -1816,14 +1861,14 @@ function updateAdminFinancialView(content,stats,orders,methods,ordersHtml){
  for(const node of content.querySelectorAll('[data-finance-field]'))node.textContent=fields[node.dataset.financeField];
  const methodsNode=content.querySelector('.admin-methods');
  if(methodsNode.innerHTML!==methods)methodsNode.innerHTML=methods;
- updateOrderStatusChart(content.querySelector('#adminOrderStatusChart'),orders);
+ updateOrderStatusChart(content.querySelector('#adminOrderStatusChart'),chart);
  if(document.activeElement?.closest('#adminOrdersList select'))return;
  const list=content.querySelector('#adminOrdersList');
  const orderId=details=>details.parentElement.querySelector('[data-order-status]').dataset.orderStatus;
  const expanded=new Set([...list.querySelectorAll('details[open]')].map(orderId));
  list.innerHTML=ordersHtml;
  for(const details of list.querySelectorAll('details'))details.open=expanded.has(orderId(details));
- applyAdminOrderFilter(content);
+ updateAdminOrderPaging(content,orders,hasMore);
 }
 
 async function loadAdminDashboard({background = false} = {}){
@@ -1834,16 +1879,18 @@ async function loadAdminDashboard({background = false} = {}){
  if(background&&!content.querySelector('#adminOrdersList'))return;
  const request = ++adminDashboardRequest;
  if (!background) content.innerHTML='<p>Carregando dados do negócio...</p>';
+ const {search,filter,cursors}=adminOrderQuery;
+ const cursor=cursors.at(-1);
  const responses=await Promise.all([
-  supa.rpc('admin_finance_summary'),
-  supa.from('orders').select('id,customer_name,customer_phone,delivery_address,payment_method,payment_status,status,total_amount,subtotal_amount,discount_amount,sales_channel,seller_name,seller_email,store_id,created_at,gift_kits,store_locations(name),order_items(product_name,quantity,unit_price,list_unit_price,discount_amount,line_total,gift_kit_index)').order('created_at',{ascending:false}).limit(250),
+  supa.rpc('admin_order_dashboard',{p_search:search,p_filter:filter,p_before_at:cursor?.at??null,p_before_id:cursor?.id??null}),
   ...(background?[]:[
   supa.from('profiles').select('id,full_name,phone,created_at').order('created_at',{ascending:false}).limit(500),
-  supa.from('products').select('id,name,category,country,price,compare_at_price,promotion_day,promotion_price,description,active,image_url,image_alt,'+PROFILE_FIELDS).order('name'),
+  loadAdminProducts(supa,'id,name,category,country,price,compare_at_price,promotion_day,promotion_price,description,active,image_url,image_alt,'+PROFILE_FIELDS,
+    ()=>request===adminDashboardRequest && isAdminDashboardOpen()),
   supa.rpc('admin_list_sales_staff')
   ]),
  ]);
- const [summary,or,pr,cr,staffRes]=responses;
+ const [snapshot,pr,cr,staffRes]=responses;
  if (request !== adminDashboardRequest || !isAdminDashboardOpen()) return;
  if (background && document.hidden) return;
  const failure=responses.find(x=>x.error);
@@ -1853,32 +1900,41 @@ async function loadAdminDashboard({background = false} = {}){
   return;
  }
  setAdminPollStatus();
- const stats=summary.data||{},orders=or.data||[],profiles=pr?.data||[],productRows=cr?.data||[],salesStaff=staffRes?.data||[];
+ const {summary:stats,orders,chart,has_more:hasMore}=snapshot.data;
+ const profiles=pr?.data||[],productRows=cr?.data||[],salesStaff=staffRes?.data||[];
  const methodLabels={pix:'Pix',dinheiro:'Dinheiro',cartao_entrega:'Cartão na entrega'};
  const paymentLabels={pending:'Não pago',paid:'Pago',failed:'Falhou',refunded:'Estornado'};
  const orderLabels={received:'Recebido',confirmed:'Confirmado',preparing:'Em preparação',out_for_delivery:'Saiu para entrega',completed:'Concluído',cancelled:'Cancelado'};
- const methods=(stats.payment_methods||[]).map(x=>'<div class="admin-method"><small>'+escapeHtml(methodLabels[x.method]||x.method||'Outro')+'</small><b>'+brl(Number(x.amount))+'</b><small>'+Number(x.orders)+' pagamento(s) confirmado(s)</small></div>').join('')||'<div class="admin-empty">Nenhum pagamento confirmado.</div>';
+ const methods=(stats.payment_methods||[]).map(x=>'<div class="admin-method"><small>'+escapeHtml(methodLabels[x.method]||x.method||'Outro')+'</small><b>'+brl(Number(x.amount))+'</b><small>'+Number(x.orders)+' pagamento(s) confirmado(s)</small><small>Bruto: '+brl(Number(x.gross||0))+' · Estornos: '+brl(Number(x.refunds||0))+'</small></div>').join('')||'<div class="admin-empty">Nenhum pagamento confirmado.</div>';
  const ordersHtml=orders.map(o=>{
   const items=(o.order_items||[]).map(i=>'<li>'+escapeHtml(i.quantity+'× '+i.product_name)+' · Unitário: '+brl(Number(i.list_unit_price||i.unit_price))+(Number(i.discount_amount)>0?' · Desconto: '+brl(Number(i.discount_amount)):'')+' · Total: '+brl(Number(i.line_total||i.quantity*i.unit_price))+'</li>').join('');
   const channel=o.sales_channel==='whatsapp'?'Venda assistida · WhatsApp':'Pedido pelo site';
   const store=o.store_locations?.name||'Unidade não definida / venda online';
   const seller=o.seller_name?(' · Atendente: '+escapeHtml(o.seller_name)+' ('+escapeHtml(o.seller_email||'')+')'):'';
-  return '<article class="admin-order-card"><div class="admin-order-head"><b>Pedido #'+escapeHtml(o.id.slice(0,8))+' · '+brl(Number(o.total_amount))+'</b><span class="admin-pill">'+escapeHtml(paymentLabels[o.payment_status]||'Não pago')+'</span></div><small>'+new Date(o.created_at).toLocaleString('pt-BR')+' · '+escapeHtml(o.customer_name)+' · '+escapeHtml(o.customer_phone)+'</small><p><b>Origem:</b> '+channel+'<br><b>Unidade vinculada:</b> '+escapeHtml(store)+seller+'<br><b>Entrega/retirada:</b> '+escapeHtml(o.delivery_address)+'<br><b>Pagamento:</b> '+escapeHtml(methodLabels[o.payment_method]||o.payment_method||'—')+'</p><details><summary>Detalhamento financeiro e itens</summary><p>Subtotal: '+brl(Number(o.subtotal_amount||o.total_amount))+'<br>Descontos totais: '+brl(Number(o.discount_amount||0))+'<br><b>Valor final: '+brl(Number(o.total_amount))+'</b></p><ul>'+items+'</ul></details><div class="admin-order-controls"><label>Andamento<select data-order-status="'+escapeHtml(o.id)+'">'+Object.entries(orderLabels).map(([v,l])=>'<option value="'+v+'" '+(o.status===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label><label>Pagamento<select data-payment-status="'+escapeHtml(o.id)+'">'+Object.entries(paymentLabels).map(([v,l])=>'<option value="'+v+'" '+((o.payment_status||'pending')===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label></div></article>';
+  return '<article class="admin-order-card"><div class="admin-order-head"><b>Pedido #'+escapeHtml(o.id.slice(0,8))+' · '+brl(Number(o.total_amount))+'</b><span class="admin-pill">'+escapeHtml(paymentLabels[o.payment_status]||'Não pago')+'</span></div><small>'+new Date(o.created_at).toLocaleString('pt-BR')+' · '+escapeHtml(o.customer_name)+' · '+escapeHtml(o.customer_phone)+'</small><p><b>Origem:</b> '+channel+'<br><b>Unidade vinculada:</b> '+escapeHtml(store)+seller+'<br><b>Entrega/retirada:</b> '+escapeHtml(o.delivery_address)+'<br><b>Pagamento:</b> '+escapeHtml(methodLabels[o.payment_method]||o.payment_method||'—')+'</p><details><summary>Detalhamento financeiro e itens</summary><p>Subtotal: '+brl(Number(o.subtotal_amount||o.total_amount))+'<br>Descontos totais: '+brl(Number(o.discount_amount||0))+'<br><b>Valor final: '+brl(Number(o.total_amount))+'</b></p><ul>'+items+'</ul></details><div class="admin-order-controls"><label>Andamento<select data-order-status="'+escapeHtml(o.id)+'" data-current="'+escapeHtml(o.status)+'">'+Object.entries(orderLabels).map(([v,l])=>'<option value="'+v+'" '+(o.status===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label><label>Pagamento<select data-payment-status="'+escapeHtml(o.id)+'" data-current="'+escapeHtml(o.payment_status)+'">'+Object.entries(paymentLabels).map(([v,l])=>'<option value="'+v+'" '+((o.payment_status||'pending')===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label></div></article>';
  }).join('')||'<div class="admin-empty">Nenhum pedido registrado até agora.</div>';
  if(background){
-  updateAdminFinancialView(content,stats,orders,methods,ordersHtml);
+  updateAdminFinancialView(content,stats,chart,methods,ordersHtml,orders,hasMore);
   return;
  }
- const productAdminRows=productRows.map(p=>'<tr><td><div class="admin-product-cell">'+(p.image_url?'<img src="'+escapeHtml(p.image_url)+'" alt="" loading="lazy">':'<span class="admin-product-placeholder">M</span>')+'<b>'+escapeHtml(p.name)+'</b></div></td><td>'+escapeHtml(p.category||'')+'</td><td>'+brl(Number(p.price))+(p.compare_at_price&&Number(p.compare_at_price)>Number(p.price)?'<br><small class="admin-old-price">'+brl(Number(p.compare_at_price))+' · '+Math.round((1-Number(p.price)/Number(p.compare_at_price))*100)+'% OFF</small>':'')+'</td><td>'+(p.active?'Publicado':'Oculto')+'</td><td><button class="admin-secondary" type="button" data-edit="'+escapeHtml(p.id)+'">Editar</button> <button class="admin-secondary" type="button" data-toggle="'+escapeHtml(p.id)+'" data-active="'+p.active+'">'+(p.active?'Ocultar':'Publicar')+'</button></td></tr>').join('');
+ const productOptions=key=>[...new Set(productRows.map(p=>p[key]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'))
+   .map(value=>'<option value="'+escapeHtml(value)+'">'+escapeHtml(value)+'</option>').join('');
+ const productFilters='<form id="adminProductFilters" class="admin-heading-tools admin-product-filters"><label>Buscar produto<input type="search" name="search" class="admin-filter" placeholder="Nome ou identificador"></label>'+
+  '<label>Categoria<select name="category" class="admin-filter"><option value="">Todas</option>'+productOptions('category')+'</select></label>'+
+  '<label>País<select name="country" class="admin-filter"><option value="">Todos</option>'+productOptions('country')+'</select></label>'+
+  '<label>Publicação<select name="publication" class="admin-filter"><option value="">Todos</option><option value="true">Publicado</option><option value="false">Oculto</option></select></label>'+
+  '<label>Promoção<select name="promotion" class="admin-filter"><option value="">Todas</option><option value="true">Com promoção</option><option value="false">Sem promoção</option></select></label>'+
+  '<button type="button" id="clearAdminProductFilters" class="admin-secondary">Limpar filtros</button></form><p id="adminProductMatches" role="status"></p>';
+ const productAdminRows=productRows.map(p=>'<tr data-catalog-product="'+escapeHtml(p.id)+'"><td><div class="admin-product-cell">'+(p.image_url?'<img src="'+escapeHtml(p.image_url)+'" alt="" loading="lazy">':'<span class="admin-product-placeholder">M</span>')+'<b>'+escapeHtml(p.name)+'</b></div></td><td>'+escapeHtml(p.category||'')+'</td><td>'+brl(Number(p.price))+(p.compare_at_price&&Number(p.compare_at_price)>Number(p.price)?'<br><small class="admin-old-price">'+brl(Number(p.compare_at_price))+' · '+Math.round((1-Number(p.price)/Number(p.compare_at_price))*100)+'% OFF</small>':'')+'</td><td>'+(p.active?'Publicado':'Oculto')+'</td><td><button class="admin-secondary" type="button" data-edit="'+escapeHtml(p.id)+'">Editar</button> <button class="admin-secondary" type="button" data-toggle="'+escapeHtml(p.id)+'" data-active="'+p.active+'">'+(p.active?'Ocultar':'Publicar')+'</button></td></tr>').join('');
  content.innerHTML=
  '<section class="admin-welcome" style="display:flex;align-items:center;gap:18px;margin:0 0 22px;padding:22px 26px;border:1px solid #e9e3da;border-left:4px solid #9b7955;border-radius:14px;background:#f8f6f2;color:#292724;box-shadow:0 5px 18px rgba(35,31,27,.045)"><div style="flex:0 0 42px;width:42px;height:42px;display:grid;place-items:center;border-radius:50%;background:#eee8df;color:#806548;font-family:Georgia,serif;font-size:22px">M</div><div style="min-width:0"><div style="font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#8a755d;font-weight:700;margin-bottom:5px">EMPÓRIO MILÃO · CENTRAL DE GESTÃO</div><h2 style="font-family:Georgia,serif;font-size:clamp(21px,3vw,28px);font-weight:500;line-height:1.2;margin:0 0 5px;color:#292724">Seja bem-vindo, Sr. Luiz, ao controle da sua empresa.</h2><p style="font-size:13px;line-height:1.5;color:#6d6861;margin:0">Acompanhe os resultados e a operação em um só lugar.</p></div></section>'+
- '<div class="admin-kpis"><div class="admin-kpi"><small>Faturamento recebido</small><strong data-finance-field="revenue_paid">'+brl(Number(stats.revenue_paid||0))+'</strong><em>Somente pagamentos confirmados</em></div><div class="admin-kpi"><small>Vendas não canceladas</small><strong data-finance-field="sales_total">'+brl(Number(stats.sales_total||0))+'</strong><em>Valor total dos pedidos válidos</em></div><div class="admin-kpi"><small>Valores a receber</small><strong data-finance-field="pending_amount">'+brl(Number(stats.pending_amount||0))+'</strong><em data-finance-field="pending_count">'+Number(stats.orders_pending||0)+' pedido(s) não pagos</em></div><div class="admin-kpi"><small>Total de pedidos</small><strong data-finance-field="orders_total">'+Number(stats.orders_total||0)+'</strong><em data-finance-field="payment_counts">'+Number(stats.orders_paid||0)+' pagos · '+Number(stats.orders_pending||0)+' pendentes</em></div><div class="admin-kpi"><small>Pedidos confirmados</small><strong data-finance-field="orders_confirmed">'+Number(stats.orders_confirmed||0)+'</strong><em>Confirmados ou em andamento</em></div></div>'+
+ '<div class="admin-kpis"><div class="admin-kpi"><small>Faturamento recebido líquido</small><strong data-finance-field="revenue_paid">'+brl(Number(stats.revenue_paid||0))+'</strong><em>Pagos, inclusive cancelados sem estorno</em></div><div class="admin-kpi"><small>Recebimentos brutos</small><strong data-finance-field="revenue_gross">'+brl(Number(stats.revenue_gross||0))+'</strong><em>Pagos e estornados</em></div><div class="admin-kpi"><small>Estornos registrados</small><strong data-finance-field="refunds_total">'+brl(Number(stats.refunds_total||0))+'</strong><em>Valor integral dos pedidos estornados</em></div><div class="admin-kpi"><small>Vendas não canceladas</small><strong data-finance-field="sales_total">'+brl(Number(stats.sales_total||0))+'</strong><em>Valor total dos pedidos válidos</em></div><div class="admin-kpi"><small>Valores a receber</small><strong data-finance-field="pending_amount">'+brl(Number(stats.pending_amount||0))+'</strong><em data-finance-field="pending_count">'+Number(stats.orders_pending||0)+' pedido(s) não pagos</em></div><div class="admin-kpi"><small>Total de pedidos</small><strong data-finance-field="orders_total">'+Number(stats.orders_total||0)+'</strong><em data-finance-field="payment_counts">'+Number(stats.orders_paid||0)+' pagos · '+Number(stats.orders_pending||0)+' pendentes</em></div><div class="admin-kpi"><small>Pedidos confirmados</small><strong data-finance-field="orders_confirmed">'+Number(stats.orders_confirmed||0)+'</strong><em>Confirmados ou em andamento</em></div></div>'+
  '<div class="admin-kpis" style="margin-top:13px"><div class="admin-kpi"><small>Pedidos pagos</small><strong data-finance-field="orders_paid">'+Number(stats.orders_paid||0)+'</strong><em>Pagamento confirmado</em></div><div class="admin-kpi"><small>Pedidos não pagos</small><strong data-finance-field="orders_pending">'+Number(stats.orders_pending||0)+'</strong><em>Aguardando recebimento</em></div><div class="admin-kpi"><small>Pedidos concluídos</small><strong data-finance-field="orders_completed">'+Number(stats.orders_completed||0)+'</strong><em>Entrega finalizada</em></div><div class="admin-kpi"><small>Clientes cadastrados</small><strong>'+profiles.length+'</strong><em>Perfis carregados</em></div></div>'+
  '<div class="admin-kpis" style="margin-top:13px"><div class="admin-kpi"><small>Descontos concedidos</small><strong data-finance-field="discounts_total">'+brl(Number(stats.discounts_total||0))+'</strong><em>Pedidos não cancelados</em></div><div class="admin-kpi"><small>Vendas pelo WhatsApp</small><strong data-finance-field="whatsapp_sales">'+brl(Number(stats.whatsapp_sales||0))+'</strong><em>Vendas assistidas</em></div><div class="admin-kpi"><small>Vendas pelo site</small><strong data-finance-field="online_sales">'+brl(Number(stats.online_sales||0))+'</strong><em>Pedidos online</em></div></div>'+
- '<section class="admin-section"><h2>Financeiro por método de pagamento</h2><div class="admin-methods">'+methods+'</div><p style="font-size:11px;color:#7c7164;margin:12px 0 0">O faturamento só considera pedidos marcados manualmente como “Pago”. A escolha de Pix, dinheiro ou cartão não significa que o dinheiro já foi recebido.</p></section>'+
- '<section class="admin-section"><h2>Pedidos e recebimentos</h2><div class="admin-heading-tools"><input class="admin-filter" id="adminOrderSearch" placeholder="Buscar cliente, telefone ou pedido"><select class="admin-filter" id="adminOrderFilter"><option value="all">Todos</option><option value="paid">Pagos</option><option value="pending">Não pagos</option><option value="cancelled">Cancelados</option></select></div><div id="adminOrdersList">'+ordersHtml+'</div><p style="font-size:11px;color:#887e70">Exibindo os 250 pedidos mais recentes. Os indicadores financeiros acima consideram todo o histórico.</p></section>'+
+ '<section class="admin-section"><h2>Financeiro por método de pagamento</h2><div class="admin-methods">'+methods+'</div><p style="font-size:11px;color:#7c7164;margin:12px 0 0">Valores calculados pelos status registrados no painel. Cancelar um pedido pago mantém o recebimento até que o pagamento seja marcado como estornado. O estorno considera o valor registrado no recebimento. Estornos antigos sem evidência de valor, excluídos dos totais: <b data-finance-field="refunds_without_evidence">'+Number(stats.refunds_without_evidence||0)+'</b>.</p></section>'+
+ '<section class="admin-section"><h2>Pedidos e recebimentos</h2><div class="admin-heading-tools"><input class="admin-filter" id="adminOrderSearch" maxlength="120" placeholder="Buscar cliente, telefone ou pedido"><select class="admin-filter" id="adminOrderFilter"><option value="all">Todos</option><option value="paid">Pagos</option><option value="pending">Não pagos</option><option value="cancelled">Cancelados</option></select></div><div id="adminOrdersList">'+ordersHtml+'</div><div class="admin-heading-tools"><button id="adminOrderPrevious" type="button" class="admin-secondary">Anterior</button><span id="adminOrderPage" role="status"></span><button id="adminOrderNext" type="button" class="admin-secondary">Próxima</button></div><p style="font-size:11px;color:#887e70">Pesquisa em todo o histórico. O gráfico usa até 250 pedidos recentes; os indicadores consideram o histórico completo.</p></section>'+
  '<section class="admin-section"><h2>Equipe de vendas online</h2><p style="font-size:13px;color:#786e61">Libere o e-mail de acesso ao caixa. A assistente escolhe seu nome no painel, e o pedido registra esse nome junto com a conta usada.</p><form id="salesStaffForm" class="admin-form"><div class="admin-form-grid"><label>Nome do atendente<input id="staffName" required maxlength="100" placeholder="Nome e sobrenome"></label><label>E-mail autorizado<input id="staffEmail" type="email" required maxlength="180" placeholder="atendente@empresa.com"></label><label>Status<select id="staffActive"><option value="true">Ativo</option><option value="false">Bloqueado</option></select></label></div><button type="submit" class="admin-primary">Salvar acesso de atendente</button></form><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Atendente</th><th>E-mail</th><th>Acesso</th></tr></thead><tbody>'+salesStaff.map(s=>'<tr><td>'+escapeHtml(s.full_name)+'</td><td>'+escapeHtml(s.email)+'</td><td>'+(s.active?'Ativo':'Bloqueado')+'</td></tr>').join('')+'</tbody></table></div><p style="font-size:12px;color:#786e61">Link de acesso para a equipe: <a href="?vendas=1" target="_blank" rel="noopener">Abrir lançamento de vendas</a>. O atendente precisa ter uma conta cadastrada com o mesmo e-mail liberado.</p></section>'+
- '<section class="admin-section"><div class="admin-section-heading"><div><h2>Cadastro e catálogo de produtos</h2><p>Edite preços, promoções, imagens e informações exibidas na vitrine.</p></div><button type="button" class="admin-secondary" id="centralizeProductImages">Centralizar fotos já cadastradas</button></div><form id="productForm" class="admin-form"><input id="editProductId" type="hidden"><div class="admin-form-grid"><label>Nome<input id="pName" required maxlength="120"></label><label>Categoria<select id="pCategory" required><option value="">Selecione uma categoria</option>'+[...categories.map(([label])=>label),...ALCOHOL_FREE_WINES].map(label=>'<option value="'+escapeHtml(label)+'">'+escapeHtml(label)+'</option>').join('')+'</select></label><label>País<select id="pCountry"><option value="">Não se aplica</option>'+countries.map(c=>'<option value="'+escapeHtml(c[0])+'">'+escapeHtml(c[0])+'</option>').join('')+'</select></label><label>Preço atual (R$)<input id="pPrice" type="number" min="0.01" step="0.01" required></label><label>Preço anterior (R$)<input id="pComparePrice" type="number" min="0.01" step="0.01"></label><label>Descrição<input id="pDescription" maxlength="240"></label><label>Imagem do produto (JPG, PNG ou WEBP)<input id="pImageFile" type="file" accept="image/jpeg,image/png,image/webp"></label><label>URL da imagem atual (opcional)<input id="pImageUrl" type="url" maxlength="1000" placeholder="https://..."></label></div><div class="admin-actions"><button type="submit" class="admin-primary">Salvar produto</button><button type="button" class="admin-secondary" id="clearProduct">Limpar</button></div></form><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Produto</th><th>Categoria</th><th>Preço</th><th>Status</th><th>Ações</th></tr></thead><tbody>'+productAdminRows+'</tbody></table></div></section>'+
+ '<section class="admin-section"><div class="admin-section-heading"><div><h2>Cadastro e catálogo de produtos</h2><p>Edite preços, promoções, imagens e informações exibidas na vitrine.</p></div><button type="button" class="admin-secondary" id="centralizeProductImages">Centralizar fotos já cadastradas</button></div><form id="productForm" class="admin-form"><input id="editProductId" type="hidden"><div class="admin-form-grid"><label>Nome<input id="pName" required maxlength="120"></label><label>Categoria<select id="pCategory" required><option value="">Selecione uma categoria</option>'+[...categories.map(([label])=>label),...ALCOHOL_FREE_WINES].map(label=>'<option value="'+escapeHtml(label)+'">'+escapeHtml(label)+'</option>').join('')+'</select></label><label>País<select id="pCountry"><option value="">Não se aplica</option>'+countries.map(c=>'<option value="'+escapeHtml(c[0])+'">'+escapeHtml(c[0])+'</option>').join('')+'</select></label><label>Preço atual (R$)<input id="pPrice" type="number" min="0.01" step="0.01" required></label><label>Preço anterior (R$)<input id="pComparePrice" type="number" min="0.01" step="0.01"></label><label>Descrição<input id="pDescription" maxlength="240"></label><label>Imagem do produto (JPG, PNG ou WEBP)<input id="pImageFile" type="file" accept="image/jpeg,image/png,image/webp"></label><label>URL da imagem atual (opcional)<input id="pImageUrl" type="url" maxlength="1000" placeholder="https://..."></label></div><div class="admin-actions"><button type="submit" class="admin-primary">Salvar produto</button><button type="button" class="admin-secondary" id="clearProduct">Limpar</button></div></form>'+productFilters+'<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Produto</th><th>Categoria</th><th>Preço</th><th>Status</th><th>Ações</th></tr></thead><tbody>'+productAdminRows+'</tbody></table></div></section>'+
  '<section class="admin-section"><h2>Clientes cadastrados</h2><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Cliente</th><th>WhatsApp</th><th>Cadastro</th></tr></thead><tbody>'+profiles.map(p=>'<tr><td>'+escapeHtml(p.full_name||'Cliente')+'</td><td>'+escapeHtml(p.phone||'—')+'</td><td>'+new Date(p.created_at).toLocaleDateString('pt-BR')+'</td></tr>').join('')+'</tbody></table></div></section>';
  
  const adminAreaConfig=[
@@ -1912,7 +1968,7 @@ async function loadAdminDashboard({background = false} = {}){
  const statusChart=document.createElement('section');
  statusChart.className='admin-section';
  statusChart.id='adminOrderStatusChart';
- updateOrderStatusChart(statusChart,orders);
+ updateOrderStatusChart(statusChart,chart);
  areaPanels.finance.prepend(statusChart);
 
  const productsById=new Map(productRows.map(product=>[product.id,product]));
@@ -1995,26 +2051,57 @@ async function loadAdminDashboard({background = false} = {}){
   const {orderStatus,paymentStatus}=select.dataset;
   const orderId=orderStatus||paymentStatus;
   if(!orderId)return;
-  const updated_at=new Date().toISOString();
-  const changes=orderStatus?{status:select.value,updated_at}:
-   {payment_status:select.value,paid_at:select.value==='paid'?updated_at:null,updated_at};
+  const field=orderStatus?'status':'payment_status';
+  const previous=select.dataset.current;
+  const next=select.value;
+  if(next===previous)return;
   select.disabled=true;
   try{
-   const {error}=await supa.from('orders').update(changes).eq('id',orderId);
-   toast(error?'Falha ao atualizar pedido.':orderStatus?'Andamento atualizado.':'Pagamento atualizado.');
-  }catch{toast('Falha ao atualizar pedido.');}
+   const {data,error}=await supa.from('orders').update({[field]:next,updated_at:new Date().toISOString()})
+     .eq('id',orderId).eq(field,previous).select('id').maybeSingle();
+   if(error || !data){
+     select.value=previous;
+     toast(error?.code==='22023' ? 'Transição de pagamento inválida. Só é possível estornar um pagamento registrado.'
+       : 'O pedido mudou ou não pôde ser atualizado. Confira o histórico.');
+   }else{
+     select.dataset.current=next;
+     toast(orderStatus?'Andamento atualizado.':'Pagamento atualizado.');
+   }
+  }catch{select.value=previous;toast('Falha ao atualizar pedido.');}
   finally{
    select.disabled=false;
    select.blur();
+   await loadAdminDashboard({background:true}).catch(()=>setAdminPollStatus('Não foi possível atualizar os pedidos.'));
    queueAdminOrderRefresh();
   }
  };
+ const productFilterForm=content.querySelector('#adminProductFilters');
+ const productMatches=content.querySelector('#adminProductMatches');
+ const catalogRows=[...content.querySelectorAll('[data-catalog-product]')];
+ function applyProductFilters(){
+   const filters=Object.fromEntries(new FormData(productFilterForm));
+   const day=storeDay();
+   let count=0;
+   for(const row of catalogRows){
+     row.hidden=!matchesAdminProduct(productsById.get(row.dataset.catalogProduct),filters,p=>catalogPrice(p,day));
+     if(!row.hidden)count++;
+   }
+   productMatches.textContent=count ? count+' produto(s)' : 'Nenhum produto encontrado com estes filtros.';
+ }
+ productFilterForm.addEventListener('input',applyProductFilters);
+ productFilterForm.addEventListener('change',applyProductFilters);
+ productFilterForm.querySelector('#clearAdminProductFilters').onclick=()=>{productFilterForm.reset();applyProductFilters();};
+ productFilterForm.addEventListener('submit',event=>event.preventDefault());
+ applyProductFilters();
  document.getElementById('salesStaffForm').onsubmit=async e=>{e.preventDefault();const {error}=await supa.rpc('admin_manage_sales_staff',{p_email:document.getElementById('staffEmail').value.trim().toLowerCase(),p_full_name:document.getElementById('staffName').value.trim(),p_active:document.getElementById('staffActive').value==='true',p_max_discount_percent:3});if(error){toast('Não foi possível salvar o acesso: '+error.message);return;}toast('Permissão de vendas atualizada.');await loadAdminDashboard();};
  document.getElementById('centralizeProductImages').onclick=async()=>{const button=document.getElementById('centralizeProductImages');button.disabled=true;button.textContent='Centralizando imagens...';const {data,error}=await supa.functions.invoke('centralize-product-images');button.disabled=false;button.textContent='Centralizar fotos já cadastradas';if(error){toast('Não foi possível centralizar as fotos: '+error.message);return;}toast('Imagens centralizadas: '+Number(data?.migrated||0)+' · ignoradas: '+Number(data?.skipped||0));await loadProducts();await loadAdminDashboard();};
  document.getElementById('productForm').onsubmit=async e=>{e.preventDefault();const id=document.getElementById('editProductId').value,name=document.getElementById('pName').value.trim(),imageFile=document.getElementById('pImageFile').files[0];let imageUrl=document.getElementById('pImageUrl').value.trim()||null;const oldValue=Number(document.getElementById('pComparePrice').value)||null;const payload={name,category:document.getElementById('pCategory').value.trim(),country:document.getElementById('pCountry').value.trim()||null,price:Number(document.getElementById('pPrice').value),compare_at_price:oldValue&&oldValue>Number(document.getElementById('pPrice').value)?oldValue:null,description:document.getElementById('pDescription').value.trim(),...(id?{}:{active:true}),updated_at:new Date().toISOString()};await featuresAdminPromise;if(profileEditor)Object.assign(payload,profileEditor.read());if(!name||!payload.category||!Number.isFinite(payload.price)||payload.price<=0){toast('Confira nome, categoria e preço atual.');return;}if(imageFile&&(!['image/jpeg','image/png','image/webp'].includes(imageFile.type)||imageFile.size>8*1024*1024)){toast('A imagem deve ser JPG, PNG ou WEBP e ter até 8 MB.');return;}const result=id?await supa.from('products').update(payload).eq('id',id):await supa.from('products').insert({...payload,id:slugify(name)+'-'+Date.now().toString(36)}).select('id').single();if(result.error){toast('Erro ao salvar produto: '+result.error.message);return;}const productId=id||result.data.id;if(imageFile){const ext=imageFile.type==='image/png'?'png':imageFile.type==='image/webp'?'webp':'jpg',path='products/'+productId+'.'+ext;const {error:uploadError}=await supa.storage.from('product-images').upload(path,imageFile,{upsert:true,contentType:imageFile.type,cacheControl:'31536000'});if(uploadError){toast('Produto salvo, mas falha ao centralizar a imagem: '+uploadError.message);return;}imageUrl=supa.storage.from('product-images').getPublicUrl(path).data.publicUrl;}if(imageUrl!==null){const {error:imageError}=await supa.from('products').update({image_url:imageUrl,image_alt:name,updated_at:new Date().toISOString()}).eq('id',productId);if(imageError){toast('Produto salvo, mas não foi possível atualizar a imagem: '+imageError.message);return;}}toast('Produto e imagem salvos.');await loadProducts();await loadAdminDashboard();};
  document.getElementById('clearProduct').onclick=()=>{document.getElementById('productForm').reset();document.getElementById('editProductId').value='';document.getElementById('pImageUrl').value='';document.getElementById('pImageFile').value='';profileEditor?.fill({});};
  content.querySelectorAll('[data-edit]').forEach(btn=>btn.onclick=()=>{const p=productRows.find(x=>x.id===btn.dataset.edit);if(!p)return;document.getElementById('editProductId').value=p.id;document.getElementById('pName').value=p.name;const categorySelect=document.getElementById('pCategory'),countrySelect=document.getElementById('pCountry');if(p.category&&!Array.from(categorySelect.options).some(o=>o.value===p.category))categorySelect.add(new Option(p.category,p.category));if(p.country&&!Array.from(countrySelect.options).some(o=>o.value===p.country))countrySelect.add(new Option(p.country,p.country));categorySelect.value=p.category;countrySelect.value=p.country||'';document.getElementById('pPrice').value=p.price;document.getElementById('pComparePrice').value=p.compare_at_price||'';document.getElementById('pDescription').value=p.description||'';document.getElementById('pImageUrl').value=p.image_url||'';document.getElementById('pImageFile').value='';profileEditor?.fill(p);document.getElementById('productForm').scrollIntoView({behavior:'smooth',block:'center'});});
  content.querySelectorAll('[data-toggle]').forEach(btn=>btn.onclick=async()=>{const {error}=await supa.from('products').update({active:btn.dataset.active!=='true',updated_at:new Date().toISOString()}).eq('id',btn.dataset.toggle);if(error){toast('Não foi possível alterar o produto.');return;}await loadProducts();await loadAdminDashboard();});
+ content.querySelector('#adminOrderSearch').value=search;
+ content.querySelector('#adminOrderFilter').value=filter;
+ updateAdminOrderPaging(content,orders,hasMore);
  content.querySelector('#adminOrderSearch').oninput=()=>applyAdminOrderFilter(content);
  content.querySelector('#adminOrderFilter').onchange=()=>applyAdminOrderFilter(content);
  showAdminWelcomeNotification(currentUser?.id);
