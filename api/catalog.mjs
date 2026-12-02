@@ -29,8 +29,8 @@ export default {
       return Response.json(products,{headers:{
         'Cache-Control':'public, max-age=15'
       }});
-    }catch(error){
-      console.warn('Public catalog refresh failed:',error.message);
+    }catch{
+      console.warn('Public catalog refresh failed.');
       return Response.json({error:'Catálogo indisponível no momento.'},{status:503,headers:{'Cache-Control':'no-store'}});
     }
   }
