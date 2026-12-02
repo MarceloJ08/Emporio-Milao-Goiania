@@ -242,7 +242,7 @@ async function refreshProducts(){
       if(result.error)throw result.error;
       data=result.data;
     }else{
-      const response=await fetch('/api/catalog',{credentials:'omit',signal:AbortSignal.timeout(10000)});
+      const response=await fetch('/api/catalog',{credentials:'same-origin',signal:AbortSignal.timeout(10000)});
       if(!response.ok)throw Error('Catálogo indisponível.');
       data=await response.json();
     }
