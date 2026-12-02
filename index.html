@@ -18,7 +18,7 @@ if (/^\/visual-anterior\/?$/.test(location.pathname)) {
 <link rel="stylesheet" href="/src/entrada/signature-entrance.css" data-signature-resource>
 <script defer src="/src/entrada/vendor/gsap-3.13.0.min.js" data-signature-resource></script>
 <script type="module" src="/src/entrada/intro.js" data-signature-resource></script>
-<link rel="stylesheet" href="/src/css/homepage-adjustments.css">
+<link rel="stylesheet" href="/src/css/homepage-adjustments.css?v=hero-fachada-20261202">
 <link rel="stylesheet" href="/src/css/refinamentos.css">
 </head>
 <body>
@@ -53,6 +53,9 @@ if (/^\/visual-anterior\/?$/.test(location.pathname)) {
 <option value="3000">Até R$ 3.000</option>
 </select></div><div class="chips" id="collectionStyles"></div><div class="grid" id="collectionProducts"></div><p class="catalog-disclaimer">Preços e ofertas são exibidos somente quando cadastrados e publicados pela loja. A equipe confirma a disponibilidade e as condições finais durante o atendimento.</p></div></section>
 <section class="hero cellar-opening" aria-labelledby="cellarOpeningTitle">
+  <img class="cellar-room cellar-gallery-light" src="/src/images/milao-interior-1120.webp"
+    srcset="/src/images/milao-interior-640.webp 640w, /src/images/milao-interior-800.webp 800w, /src/images/milao-interior-1120.webp 1120w"
+    sizes="(max-width: 850px) 100vw, 71vw" width="1120" height="840" alt="" decoding="async">
   <div class="cellar-opening-inner">
     <div class="cellar-intro">
       <h1 id="cellarOpeningTitle" tabindex="-1">Vinhos, destilados, carnes especiais e sabores selecionados para transformar encontros em experiências memoráveis.</h1>
@@ -63,8 +66,10 @@ if (/^\/visual-anterior\/?$/.test(location.pathname)) {
       </div>
     </div>
     <figure class="cellar-gallery">
-      <img class="cellar-gallery-dark" src="/src/images/adega-madeira-escura.jpg" width="675" height="1200" alt="Garrafas guardadas em uma adega de madeira escura" fetchpriority="high">
-      <img class="cellar-gallery-light" src="/src/images/adega-madeira-iluminada.jpg" width="600" height="800" alt="Prateleiras curvas de madeira com garrafas e iluminação âmbar">
+      <img class="cellar-gallery-dark" src="/src/images/milao-fachada-800.webp"
+        srcset="/src/images/milao-fachada-480.webp 480w, /src/images/milao-fachada-800.webp 800w, /src/images/milao-fachada-1280.webp 1280w"
+        sizes="(max-width: 420px) calc(100vw - 42px), (max-width: 680px) 90vw, (max-width: 850px) 588px, (max-width: 1280px) 48vw, 588px"
+        width="1280" height="960" alt="Fachada do Empório Milão com o letreiro dourado sobre a entrada" fetchpriority="high" decoding="async">
     </figure>
   </div>
 </section>

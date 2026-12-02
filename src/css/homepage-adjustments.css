@@ -62,32 +62,52 @@
 
 /* Abertura da loja */
 .hero.cellar-opening {
-  background: #3e2f24;
+  background: #2b1f18;
 }
 .hero.cellar-opening::before {
   background:
-    linear-gradient(105deg, #2b1f18 8%, #3e2f24db 53%, #3e2f2480 100%),
-    var(--cellar-grain) right center / min(600px, 88vw) auto no-repeat,
-    linear-gradient(112deg, #302119, #604431);
+    linear-gradient(90deg, #2b1f1800 27%, #2b1f184a 49%, #2b1f181a 82%),
+    linear-gradient(0deg, #21171169, transparent 30%, transparent 77%, #21171138);
+}
+.hero.cellar-opening .cellar-room {
+  position: absolute;
+  z-index: -2;
+  inset: 0 0 0 auto;
+  width: 71%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 61% 72%;
+  mask-image: linear-gradient(90deg, transparent 0%, #000 47%);
+  pointer-events: none;
 }
 .cellar-opening .cellar-gallery {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   justify-self: center;
   width: min(100%, 600px);
   height: clamp(320px, 32vw, 400px);
-  gap: 6px;
   padding: 5px;
   border-color: #c19a6b94;
   background: #3e2f24;
 }
-.cellar-opening .cellar-gallery img {
-  object-fit: cover;
+.cellar-opening .cellar-gallery .cellar-gallery-dark {
+  object-position: 52% 38%;
 }
+
 @media (max-width: 850px) {
   .hero.cellar-opening::before {
-    background-position: center, right bottom, center;
+    background: linear-gradient(170deg, #2b1f182e 18%, #2b1f1824 55%, #21171143 100%);
+  }
+  .hero.cellar-opening .cellar-room {
+    inset-block: auto 0;
+    width: 100%;
+    height: 74%;
+    object-position: 57% 71%;
+    mask-image: linear-gradient(180deg, transparent 0%, #0003 19%, #000 68%);
   }
   .cellar-opening .cellar-gallery {
     height: clamp(225px, 62vw, 380px);
+  }
+  .cellar-opening .cellar-gallery .cellar-gallery-dark {
+    object-position: 54% 27%;
   }
 }
