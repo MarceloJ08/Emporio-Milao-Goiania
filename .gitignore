@@ -26,3 +26,10 @@ pnpm-debug.log*
 !templates/*.csv
 backups/
 exports/
+
+# Generated public package
+/public-build/
+
+# Local Workers state
+.wrangler/
+.dev.vars*

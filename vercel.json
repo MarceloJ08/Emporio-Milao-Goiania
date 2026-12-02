@@ -1,4 +1,7 @@
 {
+  "framework": null,
+  "buildCommand": "node scripts/build-public.mjs",
+  "outputDirectory": "public-build",
   "rewrites": [
     {
       "source": "/visual-anterior",
