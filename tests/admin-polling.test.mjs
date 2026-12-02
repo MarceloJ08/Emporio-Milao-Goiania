@@ -7,7 +7,7 @@ import { PROFILE_FIELDS } from '../src/js/catalog-profile.mjs';
 const app = readFileSync(new URL('../src/js/app.js',import.meta.url),'utf8');
 const polling = app.slice(app.indexOf('function isAdminDashboardOpen()'),app.indexOf('async function loadAdminDashboard('));
 const timerState = app.slice(app.indexOf('const adminRefreshInterval'),app.indexOf('let activeAdminArea'));
-const dashboardReads = app.slice(app.indexOf('async function loadAdminDashboard('),app.indexOf(' const stats=summary.data'));
+const dashboardReads = app.slice(app.indexOf('async function loadAdminDashboard('),app.indexOf(' const {summary:stats,orders,chart'));
 const orderCards = app.slice(app.indexOf(' const methodLabels=',app.indexOf('async function loadAdminDashboard(')),
   app.indexOf(' if(background){',app.indexOf('async function loadAdminDashboard(')));
 
@@ -34,7 +34,7 @@ function fixture(withDashboard = false) {
     return query;
   }
   const context = {
-    activeAdminArea: 'orders',
+    activeAdminArea: 'orders', adminOrderSearchTimer:undefined, adminOrderQuery:{search:'',filter:'all',cursors:[null]},
     document: {
       hidden:false, activeElement:null,
       getElementById: id => nodes[id],
@@ -50,6 +50,10 @@ function fixture(withDashboard = false) {
     clearTimeout(id) { timers.delete(id); },
     supa: {
       async rpc(name) {
+        if(name==='admin_order_dashboard'){
+          count.reads++;
+          return {data:{summary:{},orders:db.orders,chart:db.orders,has_more:false},error:db.failure};
+        }
         if (name !== 'is_admin') return {data:[]};
         count.authorized++;
         return db.authorization ? db.authorization : {data:db.authData};
@@ -68,7 +72,7 @@ function fixture(withDashboard = false) {
     refreshAuth: async () => {},
     toast: value => reports.push(value),
   };
-  const source = (withDashboard ? dashboardReads + 'const stats={};const orders=or.data||[];\n' + orderCards + '\nupdateAdminFinancialView(content,stats,orders,methods,ordersHtml); }\n' : '')
+  const source = (withDashboard ? dashboardReads + 'const {summary:stats,orders,chart,has_more:hasMore}=snapshot.data;\n' + orderCards + '\nupdateAdminFinancialView(content,stats,chart,methods,ordersHtml,orders,hasMore); }\n' : '')
     + polling + '\n({scheduleAdminRefresh,stopAdminRefresh,queueAdminOrderRefresh,loadAdminDashboard});';
   const vm = runInNewContext(timerState + source,context);
   const expectNext = time => assert.deepEqual([...timers.values()].map(timer=>timer.time),[time]);
