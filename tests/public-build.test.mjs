@@ -17,7 +17,7 @@ test('publica somente o artefato estático e preserva as rotas públicas', async
   assert.equal(config.routes, undefined);
   assert.equal(config.assets.directory, './public-build');
   assert.equal(config.assets.not_found_handling, 'none');
-  execFileSync(process.execPath, ['scripts/build-public.mjs', '--cloudflare'], {cwd: root});
+  execFileSync(process.execPath, ['scripts/build-public.mjs'], {cwd: root});
   const output = join(root, config.assets.directory);
   assert.deepEqual((await readdir(output)).sort(), ['_headers', 'index.html', 'src']);
 

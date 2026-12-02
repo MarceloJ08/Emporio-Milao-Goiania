@@ -11,7 +11,6 @@ const staticHeaders = {
 
 function catalogResponse(response) {
   const headers = new Headers(response.headers);
-  headers.delete('Vercel-CDN-Cache-Control');
   for (const [name, value] of Object.entries(staticHeaders)) headers.set(name, value);
   if (response.ok) headers.set('Cache-Control', 'public, max-age=15');
   return new Response(response.body, {status: response.status, headers});

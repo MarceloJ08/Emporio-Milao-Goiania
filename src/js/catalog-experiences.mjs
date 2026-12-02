@@ -1,4 +1,5 @@
 import { allowsSommelierMetrics } from './privacy-choice.mjs';
+import {catalogImageUrl} from './catalog-source.mjs?v=cloudflare-only';
 
 import {BODY,STYLE,TYPE,INTENSITY,FOOD,OCCASION,KIT_CATEGORY,GIFT_OCCASION,CARD_STYLE,BUDGET,TASTE,PROFILE_FIELDS,SOMMELIER_FOOD,recommendWines,wineInBudget,parseWineBudget,wineReason,wineOverview,money,safeHtml as h,hasOffensiveText} from './catalog-profile.mjs';
 import {catalogWineType} from './catalog-collections.mjs';
@@ -39,7 +40,8 @@ function modal(title, panelClass='') {
 }
 
 function productImage(p) {
-  return p?.image_url?`<img class="feature-product-image" src="${h(p.image_url)}" alt="${h(p.image_alt||p.name)}" loading="lazy">`:'';
+  const image = catalogImageUrl(p?.image_url);
+  return image?`<img class="feature-product-image" src="${h(image)}" alt="${h(p.image_alt||p.name)}" loading="lazy">`:'';
 }
 const action=(attr,value,label,main=false)=>`<button type="button" class="feature-button ${main?'feature-primary':''}" ${attr}="${h(value)}">${h(label)}</button>`;
 const addToBag=(dialog,id)=>{client.add(id);dialog.close();client.openCart();};
