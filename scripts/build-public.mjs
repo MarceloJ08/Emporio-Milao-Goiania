@@ -29,6 +29,7 @@ const publicFiles = [
   'src/images/adega-madeira-iluminada.jpg',
   'src/images/barca-velha-2004.jpg',
   'src/images/emporio-milao-logo.svg',
+  'src/images/emporio-milao-favicon.png',
   'src/images/emporio-milao-nova-suica.webp',
   'src/images/logo-emporio-milao.jpg',
   'src/images/milao-fachada-480.webp',
