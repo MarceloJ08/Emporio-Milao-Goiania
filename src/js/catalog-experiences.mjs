@@ -3,7 +3,7 @@ import {catalogImageUrl} from './catalog-source.mjs?v=cloudflare-only';
 
 import {BODY,STYLE,TYPE,INTENSITY,FOOD,OCCASION,KIT_CATEGORY,GIFT_OCCASION,CARD_STYLE,BUDGET,TASTE,PROFILE_FIELDS,SOMMELIER_FOOD,recommendWines,wineInBudget,parseWineBudget,wineReason,wineOverview,money,safeHtml as h,hasOffensiveText} from './catalog-profile.mjs?v=sommelier-fichas-v2';
 import {catalogWineType} from './catalog-collections.mjs';
-import { winePairings, wineRegion, wineVintage, wineVolume } from './catalog-shopping.mjs';
+import { winePairings, wineRegion, wineVintage, wineVolume, productDisplayName, productDescription } from './catalog-shopping.mjs?v=legendas-litragem-v1';
 
 let client;
 let pageDialog;
@@ -68,6 +68,18 @@ function analyticsAnswers(answers){
   return {occasion,taste,budget:budget==='personalizado'?bracket:budget,food:SOMMELIER_FOOD[food].group};
 }
 
+function questionExample(product) {
+  const type=product?.tipo_vinho||catalogWineType(product||{});
+  if(type==='espumante'||type==='champagne')return 'Ex.: este espumante é brut?';
+  if(type==='rose')return 'Ex.: este rosé é seco?';
+  if(type==='fortificado'||type==='porto')return 'Ex.: este vinho do Porto é doce?';
+  return 'Ex.: este vinho é seco?';
+}
+const sizeLine = product => {
+  const size=wineVolume(product);
+  return size ? '<p class="product-volume"><strong>Litragem</strong> · '+h(size)+'</p>' : '';
+};
+
 export function openSommelier() {
   const {dialog,panel}=modal('Sommelier do Empório');
   let step=0,turn=0,answers={},results=[],sessionId=null,log=null;
@@ -113,17 +125,17 @@ export function openSommelier() {
       const mainWine=results[0]?.product;
       const companion=mainWine?.produto_combina_ids?.map(id=>data.products.find(p=>p.id===id)).find(p=>p&&/queijo|carne/i.test(p.category+' '+p.name)&&wineInBudget(mainWine.price+p.price,answers));
       panel.innerHTML=`<h3 tabindex="-1">Nossa seleção para você</h3>
-       <p>${h(answerLabel('food',answers.food))} · ${h(budgetLabel(answers))}</p>
-       ${results.length?'<div class="feature-wines">'+results.map(({product,...hit},index)=>`<article class="feature-wine-card">${productImage(product)}<small>${['Indicação da casa','Outra opção','Seleção especial'][index]}</small><h4>${h(product.name)}</h4>
+       <p>${h(answers.food==='nenhuma'?'Sem acompanhamento':answerLabel('food',answers.food))} · ${h(budgetLabel(answers))}</p>
+       ${results.length?'<div class="feature-wines">'+results.map(({product,...hit},index)=>`<article class="feature-wine-card">${productImage(product)}<small>${['Indicação da casa','Outra opção','Seleção especial'][index]}</small><h4>${h(productDisplayName(product))}</h4>
          <p>${h([product.country,product.regiao_vinho].filter(Boolean).join(' · '))}</p>
-         <b>${money(product.price)}</b>
-         ${wineOverview(product)?`<p>${h(wineOverview(product))}</p>`:''}
+         ${sizeLine(product)}<b>${money(product.price)}</b>
+         ${wineOverview(product)?`<p>${h(productDescription(wineOverview(product)))}</p>`:''}
          ${product.madeira?`<p><strong>Tempo em madeira</strong> · ${h(product.madeira)}</p>`:product.amadurecimento?`<p><strong>Amadurecimento</strong> · ${h(product.amadurecimento)}</p>`:''}
          <p><strong>Por que indicamos</strong> · ${h(wineReason({product,...hit},answers))}</p>
          <div class="feature-actions">${action('data-chosen',product.id,'Adicionar à sacola',true)}${action('data-wine',product.id,'Ver detalhes')}${client.favoriteButton(product)}</div></article>`).join('')+'</div>':'<p>Nenhum vinho do catálogo combina com a seleção dentro do orçamento informado. Você pode ajustar suas escolhas ou falar com a equipe.</p>'}
        ${companion?`<aside class="feature-companion"><b>Quer completar?</b> <span>${h(companion.name)} · ${money(companion.price)}</span> ${action('data-companion',companion.id,'Adicionar à sacola')}</aside>`:''}
-       ${results.length?`<form class="feature-question"><label>Uma dúvida sobre a ficha<select name="wine">${results.map(({product})=>`<option value="${h(product.id)}">${h(product.name)}</option>`).join('')}</select></label>
-       <label>Pergunta<input name="question" maxlength="150" required placeholder="Ex.: esse vinho é seco?"></label><button class="feature-button" type="submit">Consultar ficha</button><p role="status" class="feature-answer"></p></form>`:''}
+       ${results.length?`<form class="feature-question"><label>Uma dúvida sobre a ficha<select name="wine">${results.map(({product})=>`<option value="${h(product.id)}">${h(productDisplayName(product))}</option>`).join('')}</select></label>
+       <label>Pergunta<input name="question" maxlength="150" required placeholder="${h(questionExample(results[0].product))}"></label><button class="feature-button" type="submit">Consultar ficha</button><p role="status" class="feature-answer"></p></form>`:''}
        <div class="feature-actions">${action('data-sommelier','restart','Refazer')}<a class="feature-button" target="_blank" rel="noopener" href="${h(whatsapp(answers))}">Falar com um especialista no WhatsApp</a></div>`;
       panel.querySelector('h3').focus();
       panel.querySelectorAll('[data-chosen]').forEach(btn=>btn.onclick=async()=>{
@@ -146,7 +158,13 @@ export function openSommelier() {
         if(!current||client.catalogPrice(current)!==companion.price){client.toast('O catálogo mudou. Estamos atualizando preços e opções.');return showResults();}
         addToBag(dialog,companion.id);
       });
-      panel.querySelector('.feature-question')?.addEventListener('submit',event=>{
+      const questionForm=panel.querySelector('.feature-question');
+      questionForm?.elements.wine.addEventListener('change',()=>{
+        const choice=results.find(({product})=>product.id===questionForm.elements.wine.value)?.product;
+        questionForm.elements.question.placeholder=questionExample(choice);
+        panel.querySelector('.feature-answer').textContent='';
+      });
+      questionForm?.addEventListener('submit',event=>{
         event.preventDefault();
         const fields=new FormData(event.currentTarget),question=String(fields.get('question'));
         const p=results.find(({product})=>product.id===fields.get('wine')).product;
@@ -169,8 +187,9 @@ function answerQuestion(product,text) {
   const q=text.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
   if(/madeira|barrica|carvalho/.test(q))return product.madeira||'';
   if(/amadurec|envelhec/.test(q))return product.amadurecimento||product.madeira||'';
+  if(/\bbrut\b/.test(q)&&/\bbrut\b/i.test(product.name))return 'O rótulo está identificado como Brut.';
   if(/seco|suave|doc|adoci|estilo/.test(q)&&product.estilo)return 'O estilo cadastrado é '+STYLE[product.estilo].toLowerCase()+'.';
-  if(/leve|corpo|encorpad/.test(q)&&product.corpo)return 'O vinho tem corpo '+BODY[product.corpo].toLowerCase()+'.';
+  if(/leve|corpo|encorpad/.test(q)&&product.corpo)return 'Corpo cadastrado: '+BODY[product.corpo].toLowerCase()+'.';
   if(/tanino/.test(q)&&product.taninos)return 'Taninos de intensidade '+INTENSITY[product.taninos].toLowerCase()+'.';
   if(/acid/.test(q)&&product.acidez)return 'Acidez '+INTENSITY[product.acidez].toLowerCase()+'.';
   if(/aroma|cheiro/.test(q)&&product.aromas?.length)return 'Aromas cadastrados de '+product.aromas.join(', ')+'.';
@@ -193,7 +212,7 @@ export async function openWineDetails(id, fromSommelier=false) {
   const p=await loadWine(id);
   if(!dialog.open)return;
   if(!p){panel.textContent='Produto indisponível no catálogo.';return;}
-  dialog.querySelector('h2').textContent=p.name;
+  dialog.querySelector('h2').textContent=productDisplayName(p);
   renderDetails(panel,p);
   panel.querySelector('[data-detail-add]').onclick=()=>addToBag(dialog,p.id);
 }
@@ -202,7 +221,7 @@ async function showNestedDetails(id){
   const dialog=document.createElement('dialog');
   dialog.className='emporio-dialog emporio-detail';
   dialog.setAttribute('aria-labelledby','emporioNestedTitle');
-  dialog.innerHTML='<header class="feature-header"><h2 id="emporioNestedTitle">Ficha do vinho</h2><button type="button" class="feature-close" aria-label="Voltar à seleção">×</button></header><div class="feature-content">Carregando ficha…</div>';
+  dialog.innerHTML='<header class="feature-header"><h2 id="emporioNestedTitle">Ficha do produto</h2><button type="button" class="feature-close" aria-label="Voltar à seleção">×</button></header><div class="feature-content">Carregando ficha…</div>';
   document.body.append(dialog);
   dialog.querySelector('button').onclick=()=>dialog.close();
   dialog.addEventListener('close',()=>{dialog.remove();if(opener instanceof HTMLElement&&opener.isConnected)opener.focus();});
@@ -211,7 +230,7 @@ async function showNestedDetails(id){
   if(!dialog.open)return;
   const panel=dialog.querySelector('.feature-content');
   if(!p){panel.textContent='Produto indisponível no catálogo.';return;}
-  dialog.querySelector('h2').textContent=p.name;
+  dialog.querySelector('h2').textContent=productDisplayName(p);
   renderDetails(panel,p);
   panel.querySelector('[data-detail-add]').remove();
 }
@@ -227,17 +246,16 @@ function renderDetails(panel,p){
   const {vintage, photoMayDiffer} = wineVintage(p);
   const wineFacts = wine ? [
     detailPair('Safra cadastrada', vintage || 'Consulte a loja'),
-    detailPair('Volume', wineVolume(p) || 'Não informado'),
     detailPair('Região', wineRegion(p) || 'Não informada'),
     detailPair('Uvas', p.uvas?.join(', ') || 'Não informadas'),
     detailPair('Harmonização sugerida', listLabels(winePairings(p), FOOD) || 'Consulte a equipe'),
   ].join('') : '';
   const attributes=[detailPair('Tipo',TYPE[p.tipo_vinho]),detailPair('País',p.country),detailPair('Produtor',p.produtor),detailPair('Teor alcoólico',p.teor_alcoolico!=null?p.teor_alcoolico+'%':''),detailPair('Temperatura de serviço',p.temperatura_servico),detailPair('Guarda',p.potencial_guarda),detailPair('Ideal para',listLabels(p.ocasioes,OCCASION))].join('');
   const meters=detailMeter('Corpo',BODY[p.corpo],stages[p.corpo])+detailMeter('Acidez',INTENSITY[p.acidez],stages[p.acidez])+detailMeter('Taninos',INTENSITY[p.taninos],stages[p.taninos])+detailMeter('Doçura',STYLE[p.estilo],stages[p.estilo]);
-  panel.innerHTML=`<div class="feature-detail-grid"><div>${productImage(p)}${wine&&photoMayDiffer?`<p>A safra da foto pode variar. ${vintage?`Safra cadastrada: <strong>${h(vintage)}</strong>.`:`Consulte a loja sobre a safra disponível.`}</p>`:''} </div><div><p>${h((p.descricao_longa&&(p.descricao_curta===p.description||p.descricao_curta===p.descricao_longa))?'':p.descricao_curta||(!p.descricao_longa?p.description:''))}</p><p><strong>${money(client.catalogPrice(p))}</strong></p><div class="feature-actions">${action('data-detail-add',p.id,'Adicionar à sacola',true)}${client.favoriteButton(p)}</div>${meters}</div></div>
-    ${wineFacts?`<h3>Ficha do vinho</h3><dl class="feature-facts">${wineFacts}</dl>`:''}
+  panel.innerHTML=`<div class="feature-detail-grid"><div>${productImage(p)}${wine&&photoMayDiffer?`<p>A safra da foto pode variar. ${vintage?`Safra cadastrada: <strong>${h(vintage)}</strong>.`:`Consulte a loja sobre a safra disponível.`}</p>`:''} </div><div><p>${h(productDescription((p.descricao_longa&&(p.descricao_curta===p.description||p.descricao_curta===p.descricao_longa))?'':p.descricao_curta||(!p.descricao_longa?p.description:'')))}</p>${sizeLine(p)}<p><strong>${money(client.catalogPrice(p))}</strong></p><div class="feature-actions">${action('data-detail-add',p.id,'Adicionar à sacola',true)}${client.favoriteButton(p)}</div>${meters}</div></div>
+    ${wineFacts?`<h3>Ficha do produto</h3><dl class="feature-facts">${wineFacts}</dl>`:''}
     ${production?`<dl class="feature-facts wine-production">${production}</dl>`:''}
     ${source?`<p><a href="${h(source)}" target="_blank" rel="noopener noreferrer">Consultar ficha técnica do produtor</a></p>`:''}
     ${attributes?`<dl class="feature-facts">${attributes}</dl>`:''}${p.aromas?.length?`<h3>Aromas</h3><p class="feature-chips">${p.aromas.map(a=>`<span>${h(a)}</span>`).join('')}</p>`:''}
-    ${p.descricao_longa?`<h3>Sobre o produto</h3><p class="feature-long-copy">${h(p.descricao_longa)}</p>`:''}${p.sabor_resumo&&!p.descricao_longa?.includes(p.sabor_resumo)?`<p>${h(p.sabor_resumo)}</p>`:''}`;
+    ${p.descricao_longa?`<h3>Sobre o produto</h3><p class="feature-long-copy">${h(productDescription(p.descricao_longa))}</p>`:''}${p.sabor_resumo&&!p.descricao_longa?.includes(p.sabor_resumo)?`<p>${h(productDescription(p.sabor_resumo))}</p>`:''}`;
 }

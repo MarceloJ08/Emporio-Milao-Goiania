@@ -111,3 +111,10 @@ body.admin-mode .sommelier-launch{display:none}
 }
 .feature-facts.wine-production{grid-template-columns:minmax(0,1fr)}
 .catalog-more{grid-column:1/-1;justify-self:center;min-height:44px;margin:12px 0}
+
+.product .product-volume, .emporio-dialog .product-volume, .cart-line .product-volume {
+  margin: 0;
+  color: var(--ink, #452024);
+  font-size: .8125rem;
+  line-height: 1.4;
+}

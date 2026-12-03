@@ -65,12 +65,29 @@ export function wineRegion(product) {
   }) ? region : '';
 }
 
+const packageSize = /\b(?:(\d+)\s*[x×]\s*)?(\d+(?:[.,]\d+)?)\s*(ml|l(?:itros?)?)\b/i;
+
 export function wineVolume(product) {
-  const match = [product.name, product.description, product.descricao_longa]
-    .map(value => String(value ?? '').match(/\b(\d+(?:[.,]\d+)?)\s*(ml|l(?:itros?)?)\b/i))
+  const match = [product.name, product.description, product.descricao_curta, product.descricao_longa]
+    .map(value => String(value ?? '').match(packageSize))
     .find(Boolean);
   if (!match) return '';
-  return match[1].replace('.', ',') + ' ' + (match[2].toLowerCase() === 'ml' ? 'ml' : 'L');
+  const size = match[2].replace('.', ',') + ' ' + (match[3].toLowerCase() === 'ml' ? 'ml' : 'L');
+  return match[1] ? match[1] + ' × ' + size : size;
+}
+
+export function productDisplayName(product) {
+  const name=String(product.name ?? '');
+  const withoutSize=name.replace(/\(\s*(?:(?:\d+)\s*[x×]\s*)?\d+(?:[.,]\d+)?\s*(?:ml|l(?:itros?)?)\s*\)/gi,' ')
+    .replace(new RegExp(packageSize.source,'gi'),' ').replace(/\s+/g,' ').replace(/(?:\s+[–—-]|[·|,:])\s*$/,'').trim();
+  return withoutSize||name;
+}
+
+export function productDescription(text) {
+  const labeledSize=new RegExp('\\b(?:volume|litragem)\\s*[:–-]\\s*'+packageSize.source+'(?:\\s*[.;])?','gi');
+  return String(text ?? '').replace(labeledSize,'').replace(new RegExp(packageSize.source,'gi'),'')
+    .replace(/\(\s*\)/g,'').replace(/ {2,}/g,' ')
+    .replace(/\s*(?:\||·)\s*(?=\||·|$)/g,'').replace(/^\s*[|·]+\s*/,'').replace(/\s+([.,;])/g,'$1').trim();
 }
 
 export function wineVintage(product) {
