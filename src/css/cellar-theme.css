@@ -1,43 +1,44 @@
 :root {
-  --cellar-shadow: #281c15;
-  --cellar-walnut: #3e2f24;
-  --cellar-oak: #50392a;
-  --cellar-copper: #94704f;
-  --cellar-light: #c19a6b;
-  --cellar-parchment: #eadcc8;
+  --cellar-shadow: #241714;
+  --cellar-walnut: #452024;
+  --cellar-oak: #45452d;
+  --cellar-copper: #997448;
+  --cellar-light: #d5b183;
+  --cellar-parchment: #e9dac4;
+  --wood: #4d3023;
   --cellar-grain: url('/src/images/adega-madeira-iluminada.jpg');
-  --ink: #3e2f24;
-  --forest: #523b2b;
-  --moss: #94704f;
-  --gold: #c19a6b;
-  --paper: #eadcc8;
-  --white: #fbf4e8;
-  --muted: #594336;
-  --line: #bca489;
-  --red: #8c4f57;
-  --wine: #673f47;
-  --wine-light: #b77e87;
-  --wine-tint: #f2dce0;
+  --ink: #452024;
+  --forest: #3f422c;
+  --moss: #997448;
+  --gold: #d5b183;
+  --paper: #e9dac4;
+  --white: #f8efe1;
+  --muted: #514033;
+  --line: #b99f83;
+  --red: #8d4751;
+  --wine: #682e38;
+  --wine-light: #ad7078;
+  --wine-tint: #efdadb;
 }
 
 body { background: var(--paper); color: var(--ink); }
 .announcement {
   color: var(--cellar-parchment);
   background: var(--cellar-shadow);
-  border-bottom-color: #c19a6b40;
+  border-bottom-color: #d5b18340;
 }
 .announcement span { color: var(--cellar-light); }
 header {
   color: var(--white);
-  background: #3e2f24;
-  border-bottom-color: #c19a6b40;
-  box-shadow: 0 5px 18px #281c152b;
+  background: #452024;
+  border-bottom-color: #d5b18340;
+  box-shadow: 0 5px 18px #2417142b;
 }
-.nav .links a { color: #eadcc8; }
+.nav .links a { color: #e9dac4; }
 .nav .links a:hover, .nav .links a:focus-visible { color: var(--cellar-light); }
 .navright .iconbtn, .mobile-menu-toggle {
   color: var(--white);
-  border-color: #c19a6b;
+  border-color: #d5b183;
   background: transparent;
 }
 .navright .cartbtn, .navright .cartbtn:hover {
@@ -46,9 +47,9 @@ header {
   border-color: var(--cellar-light);
 }
 .navright .count { color: var(--white); background: var(--cellar-walnut); }
-.origin-nav { color: var(--cellar-walnut); background: #ddc7a9; border-color: var(--line); }
+.origin-nav { color: var(--cellar-walnut); background: #dbc4a8; border-color: var(--line); }
 .origin-nav a { color: var(--cellar-walnut); }
-.benefit-strip { color: var(--cellar-walnut); background: #f0e4d2; border-color: var(--line); }
+.benefit-strip { color: var(--cellar-walnut); background: #efe1ce; border-color: var(--line); }
 .benefit-strip small { color: #5e4839; }
 .benefit-strip .benefit-icon { color: var(--cellar-oak); }
 
@@ -72,7 +73,7 @@ header {
   border-radius: 0;
   content: '';
   background:
-    linear-gradient(102deg, #281c15e8 0%, #34251cdb 50%, #3e2f2491 100%),
+    linear-gradient(102deg, #241714e8 0%, #39251ddb 50%, #45202491 100%),
     var(--cellar-grain) 40% top / max(2850px, 200vw) auto no-repeat;
 }
 .cellar-opening-inner {
@@ -87,14 +88,14 @@ header {
 .cellar-intro h1 {
   max-width: none;
   margin: 0;
-  color: #f6ead7;
+  color: #f5e9d8;
   font: 400 clamp(38px, 4vw, 66px)/1.02 'DM Serif Display', Georgia, serif;
   letter-spacing: -.037em;
 }
 .cellar-intro > p {
   max-width: 40ch;
   margin: 22px 0 25px;
-  color: #eadcc8;
+  color: #e9dac4;
   font-size: clamp(14px, 1.24vw, 18px);
   line-height: 1.65;
 }
@@ -110,7 +111,7 @@ header {
 }
 .cellar-opening .btn.primary { background: var(--cellar-light); color: var(--cellar-shadow); border-color: var(--cellar-light); }
 .cellar-opening .btn.primary:hover { background: #d7b58a; }
-.cellar-opening .btn.ghost { color: #f6ead7; border-color: var(--wine-light); background: #34251c8a; }
+.cellar-opening .btn.ghost { color: #f5e9d8; border-color: var(--wine-light); background: #39251d8a; }
 .cellar-gallery {
   display: grid;
   grid-template-columns: 1fr .94fr;
@@ -119,8 +120,8 @@ header {
   height: clamp(420px, 41vw, 590px);
   margin: 0;
   padding: 5px;
-  border: 1px solid #c19a6b63;
-  background: #31231a;
+  border: 1px solid #d5b18363;
+  background: #33231d;
 }
 .cellar-gallery img {
   display: block;
@@ -141,7 +142,7 @@ header {
   display: grid;
   grid-template-columns: minmax(0, .86fr) minmax(0, 1.14fr);
   align-items: center;
-  background: #ddc7a9;
+  background: #dbc4a8;
   border: 1px solid #a68563;
 }
 .cellar-curation-layout img {
@@ -167,7 +168,7 @@ header {
   background: var(--cellar-walnut);
 }
 .manifesto {
-  background: linear-gradient(#3e2f24dd, #3e2f24dd), var(--cellar-grain) center top / 1800px auto;
+  background: linear-gradient(#452024dd, #452024dd), var(--cellar-grain) center top / 1800px auto;
 }
 .manifesto-item .num, .footer h3, .footer a, .gift-banner h2 { color: var(--cellar-light); }
 .manifesto .manifesto-item b { color: var(--white); }
@@ -180,7 +181,7 @@ header {
 .admin-title-row h1, .admin-kpi strong, .admin-section h2, .admin-area-selector h2 {
   color: var(--cellar-walnut);
 }
-.section-top p, .locations-heading > p, .hours-grid p, .product p, .product-meta { color: #594336; }
+.section-top p, .locations-heading > p, .hours-grid p, .product p, .product-meta { color: #514033; }
 .eyebrow, .prices .current, .location-card a, .locations-contact a { color: #63412b; }
 .category, .product, .product-card, .collection-card, .country-layout, .member-form,
 .hours-list, .location-card, .cart-drawer .drawer, .modal-card, .emporio-dialog {
@@ -196,7 +197,7 @@ header {
 }
 .category:hover .symbol, .category.selected .symbol { color: var(--cellar-light); }
 .category:hover small, .category.selected small { color: var(--cellar-parchment); }
-.product-art, .cart-product-art { background: #efe2d0; }
+.product-art, .cart-product-art { background: #eddfcc; }
 .search, .select, .collection-toolbar input, .collection-toolbar select,
 .checkout-form input, .checkout-form textarea, .account-modal-card input {
   background: var(--white);
@@ -211,7 +212,7 @@ header {
 }
 .add:hover, .checkout:hover, .member-form button:hover, .account-modal-card .btn:hover,
 .feature-primary:hover, .sommelier-launch:hover {
-  background: #3e2f24;
+  background: #452024;
   color: var(--white);
 }
 .product-details, .feature-button:not(.feature-primary), .favorite-button {
@@ -232,7 +233,7 @@ header {
 }
 .admin-secondary, .admin-area-button {
   color: var(--cellar-walnut) !important;
-  background: #f0e4d2 !important;
+  background: #efe1ce !important;
   border-color: var(--line) !important;
 }
 .admin-area-button[aria-expanded="true"] small { color: var(--cellar-parchment) !important; }
@@ -240,7 +241,7 @@ header {
 #saleLines th { background: var(--cellar-oak); }
 
 @media (max-width: 850px) {
-  .nav .links { background: #3e2f24; }
+  .nav .links { background: #452024; }
   .cellar-opening-inner { grid-template-columns: 1fr; gap: 24px; padding-block: 34px 30px; }
   .cellar-intro h1 { font-size: clamp(30px, 7.2vw, 52px); }
   .cellar-gallery { height: clamp(245px, 73vw, 460px); }

@@ -81,6 +81,13 @@ for (const entry of readdirSync(catalogPath)) {
   if (/^[a-z0-9][a-z0-9-]*\.webp$/.test(entry)) publicFiles.push(catalog + '/' + entry);
 }
 
+const categoryImages = 'src/images/categorias';
+const categoryImagesPath = join(root, categoryImages);
+if (realpathSync(categoryImagesPath) !== categoryImagesPath) throw new Error('Diretório de fotos das categorias inválido.');
+for (const entry of readdirSync(categoryImagesPath)) {
+  if (/^\d+\.jpg$/.test(entry)) publicFiles.push(categoryImages + '/' + entry);
+}
+
 const outputEntry = lstatSync(output, {throwIfNoEntry: false});
 if (outputEntry) {
   if (!outputEntry.isDirectory() || realpathSync(output) !== output) {
