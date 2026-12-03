@@ -603,53 +603,49 @@ function productPriceHtml(product) {
    '<span class="current" aria-label="Preço atual: '+brl(product.price)+'">'+brl(product.price)+'</span></div>';
 }
 function toast(s){let t=document.getElementById('toast');t.textContent=s;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200)}
-const categoryPhotos = {
-  "Vinhos": "/src/images/categorias/35233348.jpg",
-  "Destilados": "/src/images/categorias/31162033.jpg",
-  "Whiskys": "/src/images/categorias/19539063.jpg",
-  "Vinhos premium": "/src/images/categorias/31631254.jpg",
-  "Tintos": "/src/images/categorias/12584754.jpg",
-  "Vinho do Porto": "/src/images/catalogo/porto-intermares-tawny.webp",
-  "Brancos": "/src/images/categorias/8775391.jpg",
-  "Rosés": "/src/images/categorias/7283379.jpg",
-  "Espumantes": "/src/images/categorias/5379876.jpg",
-  "Carnes": "/src/images/categorias/29306152.jpg",
-  "Utensílios": "/src/images/categorias/4871176.jpg",
-  "Refrigerantes": "/src/images/categorias/20045266.jpg",
-  "Sucos": "/src/images/categorias/5668181.jpg",
-  "Frios": "/src/images/categorias/59524.jpg",
-  "Azeites": "/src/images/categorias/36183155.jpg",
-  "Petiscos": "/src/images/categorias/29068724.jpg",
-  "Queijos": "/src/images/categorias/35074682.jpg",
-  "Cervejas": "/src/images/categorias/33287155.jpg",
-  "Gourmet & outros": "/src/images/categorias/11405383.jpg",
-  "Mercearias": "/src/images/categorias/25745486.jpg",
-  "Bebidas sem álcool": "/src/images/categorias/29002944.jpg",
-  "Conhaque": "/src/images/categorias/14361693.jpg",
-  "Cachaça": "/src/images/categorias/28575157.jpg",
-  "Licor": "/src/images/categorias/30429244.jpg",
-  "Vermouth": "/src/images/categorias/14361687.jpg",
-  "Tequilas": "/src/images/categorias/8919700.jpg",
-  "Drinks": "/src/images/categorias/2663974.jpg",
-  "Gins": "/src/images/categorias/14151942.jpg",
-  "Aperitivos": "/src/images/categorias/20094378.jpg",
-  "Champagne": "/src/images/categorias/6314334.jpg"
+const categoryObjects = {
+  "Vinhos": "bottle red",
+  "Destilados": "bottle spirit",
+  "Whiskys": "tumbler spirit",
+  "Vinhos premium": "bottle premium",
+  "Tintos": "stem red",
+  "Vinho do Porto": "bottle port",
+  "Brancos": "stem white",
+  "Rosés": "stem rose",
+  "Espumantes": "bottle sparkling",
+  "Carnes": "cut red",
+  "Utensílios": "stem clear",
+  "Refrigerantes": "can red",
+  "Sucos": "carton orange",
+  "Frios": "cut rose",
+  "Azeites": "bottle olive",
+  "Petiscos": "bowl olive",
+  "Queijos": "cheese white",
+  "Cervejas": "can spirit",
+  "Gourmet & outros": "jar premium",
+  "Mercearias": "carton olive",
+  "Bebidas sem álcool": "bottle white",
+  "Conhaque": "tumbler port",
+  "Cachaça": "bottle clear",
+  "Licor": "bottle rose",
+  "Vermouth": "bottle vermouth",
+  "Tequilas": "bottle aqua",
+  "Drinks": "stem orange",
+  "Gins": "bottle gin",
+  "Aperitivos": "tumbler orange",
+  "Champagne": "bottle champagne"
 };
 function renderCategories() {
  const grid=document.getElementById('categoryGrid');
  grid.innerHTML=categories.map(([name,icon,description])=>{
-  const photo=categoryPhotos[name];
-  const illustration=photo
-   ? '<img src="'+escapeHtml(photo)+'" alt="" width="600" height="400" loading="lazy" decoding="async"'+(name==='Vinho do Porto'?' class="category-bottle"':'')+'>'
-   : '';
+  const object=categoryObjects[name];
+  const illustration=object
+   ? '<span class="category-object '+object+'"><span></span></span>'
+   : '<span class="symbol">'+storeIcon(icon)+'</span>';
   return '<button type="button" class="category'+(activeCategory===name?' selected':'')+'" data-cat="'+escapeHtml(name)+'">'
-   +'<span class="category-photo" aria-hidden="true"><span class="symbol">'+storeIcon(icon)+'</span>'+illustration+'</span>'
+   +'<span class="category-photo" aria-hidden="true">'+illustration+'</span>'
    +'<b>'+escapeHtml(name)+'</b><small>'+escapeHtml(description)+'</small></button>';
  }).join('');
- grid.querySelectorAll('.category-photo img').forEach(img=>{
-  img.addEventListener('error',()=>{img.hidden=true;},{once:true});
-  if(img.complete&&!img.naturalWidth)img.hidden=true;
- });
  grid.querySelectorAll('button').forEach(button=>{
   button.onclick=()=>openCollection({category:button.dataset.cat});
  });
