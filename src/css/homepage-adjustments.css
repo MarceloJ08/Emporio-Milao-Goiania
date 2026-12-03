@@ -158,71 +158,32 @@ html:not([data-appearance="previous"]) :is(#colecao, #catalogo) {
   background: radial-gradient(ellipse at 52% 29%, #fbf3e6, #e2d0b7);
 }
 #categoryGrid .category-photo .symbol { margin: 0; color: #452024; }
-.category-object {
-  --dark: #291921;
-  --mid: #662c39;
-  --light: #a46165;
-  --label: #e7c997;
+.category-decanter {
   position: relative;
-  display: block;
-  width: 30px;
-  height: 49px;
-  transform: rotate(-10deg);
-  filter: drop-shadow(5px 7px 4px #42261933);
+  width: 58px;
+  height: 67px;
+  filter: drop-shadow(3px 5px 3px #50382538);
 }
-.category-object :is(span, span::before, span::after),
-.category-object::before, .category-object::after {
+.category-decanter::before {
   position: absolute;
-  display: block;
+  inset: 0;
   content: "";
+  clip-path: polygon(41% 0,59% 0,57% 28%,66% 45%,79% 63%,98% 83%,100% 92%,93% 100%,7% 100%,0 92%,2% 83%,21% 63%,34% 45%,43% 28%);
+  background:
+    linear-gradient(90deg,#79604f96,transparent 16%,#fffc 28%,transparent 44%,#f4f9f87a 64%,#6f605783 90%),
+    linear-gradient(#fff7 0 71%,#69362a99 72%,#522620 100%);
 }
-.category-object:is(.spirit,.port,.orange,.champagne) { --dark: #683119; --mid: #ab6329; --light: #f0b965; }
-.category-object:is(.olive,.sparkling,.gin,.aqua) { --dark: #264138; --mid: #526444; --light: #9aab75; }
-.category-object:is(.white,.clear) { --dark: #937c56; --mid: #d3b77c; --light: #fbebc3; }
-.category-object.rose { --dark: #994b56; --mid: #c87981; --light: #edb1a5; }
-.category-object.clear { --dark: #8c9896; --mid: #bcc7bd; --light: #eef5eb; }
-.category-object.premium { --label: #533a2d; }
-.category-object.champagne { --label: #e8c67b; }
-.category-object.bottle {
-  width: 27px;
-  height: 66px;
-  background: linear-gradient(90deg,var(--dark),var(--light) 24%,var(--mid) 41%,var(--dark) 93%);
-  clip-path: polygon(34% 0,66% 0,66% 29%,73% 36%,98% 48%,100% 95%,90% 100%,10% 100%,0 95%,2% 48%,27% 36%,34% 29%);
+.category-decanter::after {
+  position: absolute;
+  inset: 1px 39% auto;
+  height: 5px;
+  content: "";
+  border-radius: 50%;
+  background: linear-gradient(#8d7d6a,#fffbf0);
 }
-.category-object.bottle.spirit, .category-object.bottle.gin { width: 35px; height: 55px; }
-.category-object.bottle::before { inset: 0 32% 77%; background: linear-gradient(90deg,#563521,#d6aa69,#674528); }
-.category-object.bottle::after, .category-object.jar::after {
-  inset: 53% 0 19%;
-  background: linear-gradient(90deg,#0003,transparent 22%,#0004), var(--label);
-  border-block: 1px solid #bd9057;
-}
-.category-object.stem::before, .category-object.tumbler::before {
-  inset: 0 0 38%;
-  border: 1px solid #a6987b;
-  border-radius: 10% 10% 43% 43%;
-  background: linear-gradient(101deg,#fff9,transparent 31%,#fff7 40%,transparent 48%,#7e624f49), linear-gradient(transparent 25%,var(--light) 27%,var(--mid) 44%,var(--dark));
-}
-.category-object.stem::after { width: 3px; inset: 59% 0 7%; margin: auto; background: #9e8468; }
-.category-object.stem span { inset: 90% 15% 0; border-radius: 50%; background: linear-gradient(#f5ebd7,#9e886f); }
-.category-object.tumbler { width: 37px; height: 34px; }
-.category-object.tumbler::before { inset: 0; border-radius: 11% 11% 23% 23%; }
-.category-object:is(.can,.carton,.jar) {
-  border-radius: 14% 14% 20% 20%;
-  background: linear-gradient(90deg,var(--dark),var(--light) 26%,var(--mid) 48%,var(--dark));
-  box-shadow: inset 0 3px #ddc3a1, inset 0 -3px #6b523a;
-}
-.category-object.carton { border-radius: 4%; transform: rotate(-8deg) skewY(4deg); border-top: 6px solid #c1a47a; }
-.category-object.jar { width: 38px; height: 44px; border-top: 7px solid #a9824e; }
-.category-object.can::before,.category-object.carton::before { inset: 41% 27%; border-radius: 100%; background: var(--label); }
-.category-object.cut,.category-object.cheese,.category-object.bowl { width: 50px; height: 30px; }
-.category-object.cut { border-radius: 45% 24% 46% 30%; background: radial-gradient(ellipse at 24% 18%,var(--light),var(--mid) 62%,var(--dark)); box-shadow: inset 0 -5px #3a1d2673; border-top: 3px solid #e9ae91; }
-.category-object.cheese { background: linear-gradient(145deg,#f8db95 25%,#d7a14e 26%,#b97a30); clip-path: polygon(12% 9%,95% 32%,100% 88%,8% 100%,0 54%); }
-.category-object.cheese::after { inset: 50% 12% 14%; background: radial-gradient(circle at 17% 33%,#a76729 0 2px,transparent 3px),radial-gradient(circle at 67% 64%,#a76729 0 2px,transparent 3px); }
-.category-object.bowl { border-radius: 46% 46% 40% 40%; background: linear-gradient(#69774f 32%,#c9a372 34%,#62432c); box-shadow: inset 0 3px #e7c897; }
-
 #categoryGrid .category-photo {
   position: relative;
-  height: clamp(100px, 9.2vw, 125px);
+  height: clamp(115px, 10.2vw, 144px);
   padding-bottom: 24px;
 }
 #categoryGrid .category-product {
@@ -236,8 +197,8 @@ html:not([data-appearance="previous"]) :is(#colecao, #catalogo) {
 }
 #categoryGrid .category-packshot {
   display: block;
-  width: 80px;
-  height: clamp(61px, 6vw, 82px);
+  width: min(100%, 136px);
+  height: clamp(76px, 7.2vw, 103px);
   object-fit: contain;
   object-position: center;
   mix-blend-mode: multiply;

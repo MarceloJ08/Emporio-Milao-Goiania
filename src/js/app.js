@@ -603,145 +603,50 @@ function productPriceHtml(product) {
    '<span class="current" aria-label="Preço atual: '+brl(product.price)+'">'+brl(product.price)+'</span></div>';
 }
 function toast(s){let t=document.getElementById('toast');t.textContent=s;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200)}
-const categoryObjects = {
-  "Vinhos": [
-    "bottle red",
-    "Catena Malbec"
-  ],
-  "Destilados": [
-    "bottle spirit",
-    "Woodford Reserve"
-  ],
-  "Whiskys": [
-    "tumbler spirit",
-    "Tamnavulin"
-  ],
-  "Vinhos premium": [
-    "bottle premium",
-    "Barca Velha"
-  ],
-  "Tintos": [
-    "stem red",
-    "Catena Malbec"
-  ],
-  "Vinho do Porto": [
-    "bottle port",
-    "Intermares Tawny"
-  ],
-  "Brancos": [
-    "stem white",
-    "Casal Garcia Branco"
-  ],
-  "Rosés": [
-    "stem rose",
-    "Miraval Rosé"
-  ],
-  "Espumantes": [
-    "bottle sparkling",
-    "Casa Perini Prosecco"
-  ],
-  "Carnes": [
-    "cut red",
-    "Picanha"
-  ],
-  "Utensílios": [
-    "bottle clear",
-    "Decanter Norton"
-  ],
-  "Refrigerantes": [
-    "can",
-    "Coca-Cola"
-  ],
-  "Sucos": [
-    "carton orange",
-    "Prats Laranja"
-  ],
-  "Frios": [
-    "cut rose",
-    "Salame italiano"
-  ],
-  "Azeites": [
-    "bottle olive",
-    "Azeite Gallo"
-  ],
-  "Petiscos": [
-    "bowl olive",
-    "Castanhas"
-  ],
-  "Queijos": [
-    "cheese white",
-    "Queijo Brie"
-  ],
-  "Cervejas": [
-    "can spirit",
-    "Heineken"
-  ],
-  "Gourmet & outros": [
-    "jar premium",
-    "Geleia de figo"
-  ],
-  "Mercearias": [
-    "carton olive",
-    "Massa italiana"
-  ],
-  "Bebidas sem álcool": [
-    "bottle white",
-    "Garibaldi Zero"
-  ],
-  "Conhaque": [
-    "tumbler port",
-    "Hennessy"
-  ],
-  "Cachaça": [
-    "bottle clear",
-    "Cachaça 51"
-  ],
-  "Licor": [
-    "bottle rose",
-    "Amarula"
-  ],
-  "Vermouth": [
-    "bottle red",
-    "Martini Rosso"
-  ],
-  "Tequilas": [
-    "bottle aqua",
-    "José Cuervo"
-  ],
-  "Drinks": [
-    "stem orange",
-    "Breez Cooler"
-  ],
-  "Gins": [
-    "bottle gin",
-    "Tanqueray"
-  ],
-  "Aperitivos": [
-    "tumbler orange",
-    "Campari"
-  ],
-  "Champagne": [
-    "bottle champagne",
-    "Veuve Clicquot"
-  ]
-};
-const categoryPackshots = {
- 'Champagne': '/src/images/catalogo/veuve-clicquot-brut-yellow-label.webp',
- 'Refrigerantes': '/src/images/coca-cola-original.png'
+const categoryDisplay = {
+ "Vinhos": ["Catena Malbec","/src/images/catalogo/catena-malbec.webp"],
+ "Destilados": ["Woodford Reserve","/src/images/catalogo/cardapio-woodford-reserve-distiller-s-select.webp"],
+ "Whiskys": ["The Macallan 12 Sherry Oak","/src/images/catalogo/cardapio-the-macallan-12-anos-sherry-oak.webp"],
+ "Vinhos premium": ["Barca Velha 2004","/src/images/barca-velha-2004.jpg"],
+ "Tintos": ["Don Melchor Cabernet","/src/images/catalogo/don-melchor-cabernet-sauvignon-2023.webp"],
+ "Vinho do Porto": ["Intermares Tawny","/src/images/catalogo/porto-intermares-tawny.webp"],
+ "Brancos": ["Casal Garcia Branco","/src/images/catalogo/casal-garcia-vinho-verde-branco.webp"],
+ "Rosés": ["Miraval Rosé","/src/images/catalogo/miraval-rose-cotes-de-provence.webp"],
+ "Espumantes": ["Casa Perini Prosecco","/src/images/catalogo/casa-perini-prosecco.webp"],
+ "Carnes": ["Picanha Swift Black","/src/images/produtos-categorias/picanha.jpg"],
+ "Utensílios": ["Decanter de cristal"],
+ "Refrigerantes": ["Coca-Cola Original","/src/images/coca-cola-original.png"],
+ "Sucos": ["Prats Laranja","/src/images/catalogo/suco-prats-laranja.webp"],
+ "Frios": ["Salame Italiano Ceratti","/src/images/produtos-categorias/ceratti.jpg"],
+ "Azeites": ["Gallo Extra Virgem","/src/images/produtos-categorias/gallo.jpg"],
+ "Petiscos": ["Castanhas Qualitá","/src/images/produtos-categorias/castanhas.jpg"],
+ "Queijos": ["Brie Président","/src/images/produtos-categorias/brie.jpg"],
+ "Cervejas": ["Heineken Long Neck","/src/images/produtos-categorias/heineken.jpg"],
+ "Gourmet & outros": ["Geleia de Figo St. Dalfour","/src/images/produtos-categorias/dalfour.jpg"],
+ "Mercearias": ["Spaghetti De Cecco","/src/images/produtos-categorias/dececco.jpg"],
+ "Bebidas sem álcool": ["Garibaldi Moscatel Zero","/src/images/catalogo/garibaldi-moscatel-rose-zero-alcool.webp"],
+ "Conhaque": ["Hennessy Very Special","/src/images/produtos-categorias/hennessy.jpg"],
+ "Cachaça": ["Cachaça 51","/src/images/produtos-categorias/cachaca51.jpg"],
+ "Licor": ["Amarula Cream","/src/images/catalogo/cardapio-amarula-cream.webp"],
+ "Vermouth": ["Martini Rosso","/src/images/produtos-categorias/martini.jpg"],
+ "Tequilas": ["José Cuervo Especial","/src/images/produtos-categorias/cuervo.jpg"],
+ "Drinks": ["Breez Cooler Pêssego","/src/images/catalogo/breez-cooler-galiotto-pessego.webp"],
+ "Gins": ["Tanqueray London Dry","/src/images/produtos-categorias/tanqueray.jpg"],
+ "Aperitivos": ["Campari","/src/images/catalogo/campari-aperitivo.webp"],
+ "Champagne": ["Veuve Clicquot Brut","/src/images/catalogo/veuve-clicquot-brut-yellow-label.webp"]
 };
 function renderCategories() {
  const grid=document.getElementById('categoryGrid');
  grid.innerHTML=categories.map(([name,icon,description])=>{
-  const object=categoryObjects[name];
-  const photo=categoryPackshots[name];
-  const productName=object ? '<span class="category-product">'+escapeHtml(object[1])+'</span>' : '';
+  const [product, photo]=categoryDisplay[name]??[];
   const illustration=photo
-   ? '<img class="category-packshot" src="'+escapeHtml(photo)+'" alt="" width="80" height="72" loading="lazy" decoding="async">'+productName
-   : object
-    ? '<span class="category-object '+object[0]+'"><span></span></span>'+productName
+   ? '<img class="category-packshot" src="'+escapeHtml(photo)+'" alt="" width="136" height="92" loading="lazy" decoding="async">'
+   : name==='Utensílios'
+    ? '<span class="category-decanter"></span>'
     : '<span class="symbol">'+storeIcon(icon)+'</span>';
+  const caption=product ? '<span class="category-product">'+escapeHtml(product)+'</span>' : '';
   return '<button type="button" class="category'+(activeCategory===name?' selected':'')+'" data-cat="'+escapeHtml(name)+'">'
-   +'<span class="category-photo" aria-hidden="true">'+illustration+'</span>'
+   +'<span class="category-photo" aria-hidden="true">'+illustration+caption+'</span>'
    +'<b>'+escapeHtml(name)+'</b><small>'+escapeHtml(description)+'</small></button>';
  }).join('');
  grid.querySelectorAll('button').forEach(button=>{

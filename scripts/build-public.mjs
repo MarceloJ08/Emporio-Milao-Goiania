@@ -89,6 +89,13 @@ for (const entry of readdirSync(categoryImagesPath)) {
   if (/^\d+\.jpg$/.test(entry)) publicFiles.push(categoryImages + '/' + entry);
 }
 
+const categoryProducts = 'src/images/produtos-categorias';
+const categoryProductsPath = join(root, categoryProducts);
+if (realpathSync(categoryProductsPath) !== categoryProductsPath) throw new Error('Diretório de embalagens das categorias inválido.');
+for (const entry of readdirSync(categoryProductsPath)) {
+  if (/^[a-z0-9-]+\.jpg$/.test(entry)) publicFiles.push(categoryProducts + '/' + entry);
+}
+
 const outputEntry = lstatSync(output, {throwIfNoEntry: false});
 if (outputEntry) {
   if (!outputEntry.isDirectory() || realpathSync(output) !== output) {
