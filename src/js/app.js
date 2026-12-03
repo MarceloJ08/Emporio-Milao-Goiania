@@ -604,43 +604,133 @@ function productPriceHtml(product) {
 }
 function toast(s){let t=document.getElementById('toast');t.textContent=s;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200)}
 const categoryObjects = {
-  "Vinhos": "bottle red",
-  "Destilados": "bottle spirit",
-  "Whiskys": "tumbler spirit",
-  "Vinhos premium": "bottle premium",
-  "Tintos": "stem red",
-  "Vinho do Porto": "bottle port",
-  "Brancos": "stem white",
-  "Rosés": "stem rose",
-  "Espumantes": "bottle sparkling",
-  "Carnes": "cut red",
-  "Utensílios": "stem clear",
-  "Refrigerantes": "can red",
-  "Sucos": "carton orange",
-  "Frios": "cut rose",
-  "Azeites": "bottle olive",
-  "Petiscos": "bowl olive",
-  "Queijos": "cheese white",
-  "Cervejas": "can spirit",
-  "Gourmet & outros": "jar premium",
-  "Mercearias": "carton olive",
-  "Bebidas sem álcool": "bottle white",
-  "Conhaque": "tumbler port",
-  "Cachaça": "bottle clear",
-  "Licor": "bottle rose",
-  "Vermouth": "bottle vermouth",
-  "Tequilas": "bottle aqua",
-  "Drinks": "stem orange",
-  "Gins": "bottle gin",
-  "Aperitivos": "tumbler orange",
-  "Champagne": "bottle champagne"
+  "Vinhos": [
+    "bottle red",
+    "Catena Malbec"
+  ],
+  "Destilados": [
+    "bottle spirit",
+    "Woodford Reserve"
+  ],
+  "Whiskys": [
+    "tumbler spirit",
+    "Tamnavulin"
+  ],
+  "Vinhos premium": [
+    "bottle premium",
+    "Barca Velha"
+  ],
+  "Tintos": [
+    "stem red",
+    "Catena Malbec"
+  ],
+  "Vinho do Porto": [
+    "bottle port",
+    "Intermares Tawny"
+  ],
+  "Brancos": [
+    "stem white",
+    "Casal Garcia Branco"
+  ],
+  "Rosés": [
+    "stem rose",
+    "Miraval Rosé"
+  ],
+  "Espumantes": [
+    "bottle sparkling",
+    "Casa Perini Prosecco"
+  ],
+  "Carnes": [
+    "cut red",
+    "Picanha"
+  ],
+  "Utensílios": [
+    "bottle clear",
+    "Decanter Norton"
+  ],
+  "Refrigerantes": [
+    "can soda",
+    "Coca-Cola"
+  ],
+  "Sucos": [
+    "carton orange",
+    "Prats Laranja"
+  ],
+  "Frios": [
+    "cut rose",
+    "Salame italiano"
+  ],
+  "Azeites": [
+    "bottle olive",
+    "Azeite Gallo"
+  ],
+  "Petiscos": [
+    "bowl olive",
+    "Castanhas"
+  ],
+  "Queijos": [
+    "cheese white",
+    "Queijo Brie"
+  ],
+  "Cervejas": [
+    "can spirit",
+    "Heineken"
+  ],
+  "Gourmet & outros": [
+    "jar premium",
+    "Geleia de figo"
+  ],
+  "Mercearias": [
+    "carton olive",
+    "Massa italiana"
+  ],
+  "Bebidas sem álcool": [
+    "bottle white",
+    "Garibaldi Zero"
+  ],
+  "Conhaque": [
+    "tumbler port",
+    "Hennessy"
+  ],
+  "Cachaça": [
+    "bottle clear",
+    "Cachaça 51"
+  ],
+  "Licor": [
+    "bottle rose",
+    "Amarula"
+  ],
+  "Vermouth": [
+    "bottle red",
+    "Martini Rosso"
+  ],
+  "Tequilas": [
+    "bottle aqua",
+    "José Cuervo"
+  ],
+  "Drinks": [
+    "stem orange",
+    "Breez Cooler"
+  ],
+  "Gins": [
+    "bottle gin",
+    "Tanqueray"
+  ],
+  "Aperitivos": [
+    "tumbler orange",
+    "Campari"
+  ],
+  "Champagne": [
+    "bottle champagne veuve",
+    "Veuve Clicquot"
+  ]
 };
 function renderCategories() {
  const grid=document.getElementById('categoryGrid');
  grid.innerHTML=categories.map(([name,icon,description])=>{
   const object=categoryObjects[name];
   const illustration=object
-   ? '<span class="category-object '+object+'"><span></span></span>'
+   ? '<span class="category-object '+object[0]+'"><span></span></span><span class="category-product">'+escapeHtml(object[1])+'</span>'
    : '<span class="symbol">'+storeIcon(icon)+'</span>';
   return '<button type="button" class="category'+(activeCategory===name?' selected':'')+'" data-cat="'+escapeHtml(name)+'">'
    +'<span class="category-photo" aria-hidden="true">'+illustration+'</span>'
