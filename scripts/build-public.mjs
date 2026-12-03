@@ -39,6 +39,7 @@ const publicFiles = [
   'src/images/milao-interior-1120.webp',
   'src/images/rolhas-de-vinho.jpg',
   'src/js/admin-catalog-profile.mjs',
+  'src/js/admin-discount-pins.mjs',
   'src/js/app.js',
   'src/js/catalog-collections.mjs',
   'src/js/catalog-experiences.mjs',

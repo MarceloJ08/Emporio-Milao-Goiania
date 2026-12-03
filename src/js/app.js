@@ -1,4 +1,5 @@
 import { loadAdminProducts, matchesAdminProduct } from './admin-products.mjs';
+import { mountDiscountPins } from './admin-discount-pins.mjs';
 import { normalizeWhatsApp, whatsappError, validDeliveryAddress, mergeCartItems, checkoutFields, readCheckoutDraft, saveCheckoutDraft, clearCheckoutDraft } from './customer-journey.mjs';
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.119.0";
 import { bindEmailFeedback, createEmailPolicy, emailErrorKind, withEmailTimeout } from './email-requests.mjs';
@@ -227,7 +228,6 @@ let catalogLoadedDay = null;
 let catalogLoadedAt = 0;
 let catalogRequest = null;
 let salesWorkspaceRequest = 0;
-const assistantNames = ['Tawane', 'Gabriela', 'Victoria'];
 const searchKey = value => String(value ?? '').normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('pt-BR').trim();
 function catalogPrice(product, day = storeDay()) {
  const regular=Number(product.price),offer=Number(product.promotion_price);
@@ -1455,20 +1455,20 @@ async function showSalesPanel(fromRoute, verifiedSession){
  const session = verifiedSession === undefined ? await refreshAuth() : verifiedSession;
  if(mfaChallenge.isOpen() || mfaEnrollmentUserId)return;
  if(!session?.user){document.getElementById('accountModal').classList.add('open');toast('Entre com o e-mail autorizado pela administração para lançar vendas.');return;}
- const {data:allowed,error}=await supa.rpc('is_sales_staff');
+ const {data:sellerName,error}=await supa.rpc('current_sales_staff');
  if(recoveryOpen || mfaChallenge.isOpen() || mfaEnrollmentUserId || currentUser?.id!==session.user.id)return;
  if(fromRoute && new URLSearchParams(location.search).get('vendas')!=='1')return;
- if(error||allowed!==true){toast('Este e-mail não possui acesso ao lançamento de vendas. Solicite liberação ao administrador.');return;}
+ if(error||typeof sellerName!=='string'||!sellerName.trim()){toast('Este e-mail não possui acesso ao lançamento de vendas. Solicite liberação ao administrador.');return;}
  document.getElementById('accountModal').classList.remove('open');
  stopAdminRefresh();
  document.body.classList.add('admin-mode','sales-mode');document.getElementById('adminPage').hidden=false;
  const salesTitle=document.querySelector('.admin-title-row h1'),salesSubtitle=document.querySelector('.admin-title-row p');if(salesTitle)salesTitle.textContent='Central de atendimento';if(salesSubtitle)salesSubtitle.textContent='Consulte produtos, monte orçamentos e registre pedidos diretamente no financeiro da loja.';document.getElementById('adminRefresh').style.display='none';
- document.getElementById('adminIdentity').textContent=session.user.email||'Atendimento';
+ document.getElementById('adminIdentity').textContent=sellerName;
  document.getElementById('adminContent').innerHTML='<p>Preparando o lançamento de vendas...</p>';
  if(!fromRoute){const p=new URLSearchParams(location.search);p.delete('admin');p.set('vendas','1');history.pushState({sales:true,salesFromAccount:!dedicatedSalesSession},'',location.pathname+'?'+p.toString());}
- await renderSalesWorkspace();
+ await renderSalesWorkspace(sellerName);
 }
-async function renderSalesWorkspace(){
+async function renderSalesWorkspace(sellerName){
  const root=document.getElementById('adminContent');
  const request=++salesWorkspaceRequest;
  const receiptSellerId=currentUser?.id;
@@ -1483,7 +1483,7 @@ async function renderSalesWorkspace(){
  let receiptOrderId = null;
  root.innerHTML = `
    <form id="assistedSaleForm" class="sale-desk admin-form">
-     <div class="sale-session"><label>Assistente<select id="saleAssistant" required><option value="">Selecione seu nome</option>${assistantNames.map(name=>'<option>'+name+'</option>').join('')}</select></label><p>O nome acompanha os pedidos deste caixa.</p></div>
+     <div class="sale-session"><p>Atendente <strong>${escapeHtml(sellerName)}</strong></p></div>
      <div class="sale-console">
        <section class="sale-ticket" aria-label="Lançamento de produtos">
          <div class="sale-entry">
@@ -1535,10 +1535,6 @@ async function renderSalesWorkspace(){
    </form>
    <section class="admin-section"><h2 id="saleHistory" tabindex="-1">Meus pedidos e cupons recentes</h2><div id="mySalesList">Carregando vendas...</div></section>`;
  const productSelect=document.getElementById('saleProduct'),priceInput=document.getElementById('saleUnitPrice');
- const assistant=document.getElementById('saleAssistant');
- const assistantKey='milao_assistant_'+receiptSellerId;
- try { const saved=sessionStorage.getItem(assistantKey); if(assistantNames.includes(saved)) assistant.value=saved; } catch {}
- assistant.onchange=()=>{try{sessionStorage.setItem(assistantKey,assistant.value);}catch{} loadMySales();};
  const checkoutSection=document.getElementById('saleCheckout');
  const checkoutFields=document.getElementById('saleCheckoutFields');
  const nextButton=document.getElementById('saleNext');
@@ -1580,7 +1576,6 @@ async function renderSalesWorkspace(){
     </tr>`).join('')}</tbody></table>`;
   const units = lines.reduce((sum, line) => sum + line.quantity, 0);
   nextButton.disabled=!units;
-  assistant.disabled=Boolean(units);
   if(!units){checkoutSection.hidden=true;checkoutFields.disabled=true;}
   el.onchange = event => {
     if (event.target.name === 'saleLine') selectedLine = lines[Number(event.target.value)];
@@ -1591,7 +1586,6 @@ async function renderSalesWorkspace(){
   el.querySelectorAll('[data-remove-sale-line]').forEach(b=>b.onclick=()=>{lines.splice(Number(b.dataset.removeSaleLine),1);renderLines();});
  };
  document.getElementById('saleAddItem').onclick=()=>{
-  if(!assistant.reportValidity())return;
   const id=productSelect.value,p=itemsCatalog.find(x=>x.id===id),quantity=Number(document.getElementById('saleQty').value),unitPrice=Number(priceInput.value);
   if(!p||!validOrderItemQuantity(quantity)||!Number.isFinite(unitPrice)||unitPrice<=0||unitPrice>Number(p.price)){toast('Confira a quantidade e o preço negociado. O preço não pode superar o preço cadastrado.');return;}
   const found=lines.find(x=>x.id===id);
@@ -1606,7 +1600,6 @@ async function renderSalesWorkspace(){
  document.getElementById('assistedSaleForm').onsubmit=async e=>{
   e.preventDefault();
   if(checkoutSection.hidden||!lines.length){toast('Adicione produtos e avance para o pagamento.');return;}
-  if(!assistantNames.includes(assistant.value)){assistant.focus();return;}
   const discount=totals();
   if(discount.cents>discount.subtotal){toast('O desconto não pode superar o subtotal.');return;}
   const saleForm=e.currentTarget,button=saleForm.querySelector('button[type=submit]');
@@ -1615,7 +1608,7 @@ async function renderSalesWorkspace(){
   let outcome;
   try {
     outcome=await registerSaleOperation(receiptSellerId,{
-      p_assistant_name:assistant.value,
+      p_assistant_name:null,
       p_customer_name:document.getElementById('saleCustomer').value.trim(),
       p_customer_phone:document.getElementById('salePhone').value.trim(),
       p_delivery_address:document.getElementById('saleAddress').value.trim(),
@@ -1682,7 +1675,6 @@ async function renderSalesWorkspace(){
  const form = document.getElementById('assistedSaleForm');
  const openCheckout=()=>{
    if(!lines.length){toast('Adicione pelo menos um produto.');return;}
-   if(!assistant.reportValidity())return;
    checkoutSection.hidden=false;
    checkoutFields.disabled=false;
    focusSaleField('saleCustomer');
@@ -1690,9 +1682,7 @@ async function renderSalesWorkspace(){
  commands.querySelector('[data-sale-focus="saleCustomer"]').onclick=openCheckout;
  nextButton.onclick=openCheckout;
  const resetSale=()=>{
-   const name=assistant.value;
    form.reset();
-   assistant.value=name;
    lines=[];checkoutSection.hidden=true;checkoutFields.disabled=true;
    saleSearch.dispatchEvent(new Event('input'));
    renderLines();
@@ -1770,18 +1760,16 @@ let salesHistoryRequest = 0;
 async function loadMySales(){
  const request = ++salesHistoryRequest;
  const el=document.getElementById('mySalesList');if(!el)return;
- const name=document.getElementById('saleAssistant')?.value;
- if(!assistantNames.includes(name)){el.textContent='Selecione a assistente para ver seus pedidos.';return;}
  const sellerId=currentUser?.id;
  if(!sellerId)return;
  el.textContent='Atualizando histórico de vendas…';
  let data, error;
  try {
-  ({data,error}=await supa.from('orders').select('id,customer_name,total_amount,status,payment_status,created_at,store_locations(name),order_items(product_name,quantity,unit_price,discount_amount)').eq('seller_user_id',sellerId).eq('seller_name',name).order('created_at',{ascending:false}).limit(30));
+  ({data,error}=await supa.from('orders').select('id,customer_name,total_amount,status,payment_status,created_at,store_locations(name),order_items(product_name,quantity,unit_price,discount_amount)').eq('seller_user_id',sellerId).order('created_at',{ascending:false}).limit(30));
  } catch (failure) {
   error=failure;
  }
- if(request!==salesHistoryRequest||!el.isConnected||currentUser?.id!==sellerId||document.getElementById('saleAssistant')?.value!==name)return;
+ if(request!==salesHistoryRequest||!el.isConnected||currentUser?.id!==sellerId)return;
  if(error){el.textContent='Não foi possível carregar as vendas recentes.';return;}
  el.innerHTML=(data||[]).map(o=>'<article class="admin-order-card"><b>Pedido #'+escapeHtml(o.id.slice(0,8))+' · '+brl(Number(o.total_amount))+'</b><small>'+new Date(o.created_at).toLocaleString('pt-BR')+' · '+escapeHtml(o.customer_name)+' · '+escapeHtml(o.store_locations?.name||'Venda online')+'</small><p>'+escapeHtml((o.order_items||[]).map(i=>i.quantity+'× '+i.product_name+' · '+brl(Number(i.unit_price))+' un.').join(' | '))+'</p><span class="admin-pill">Pedido: <strong>'+escapeHtml(salesOrderStatus(o.status))+'</strong></span> <span class="admin-pill">Pagamento: '+escapeHtml(salesPaymentStatus(o.payment_status))+'</span><button type="button" class="admin-secondary" data-sale-receipt="'+escapeHtml(o.id)+'">Imprimir cupom</button></article>').join('')||'<p>Nenhuma venda lançada por este usuário.</p>';
 }
@@ -2032,12 +2020,13 @@ async function loadAdminDashboard({background = false} = {}){
  '<div class="admin-kpis" style="margin-top:13px"><div class="admin-kpi"><small>Descontos concedidos</small><strong data-finance-field="discounts_total">'+brl(Number(stats.discounts_total||0))+'</strong><em>Pedidos não cancelados</em></div><div class="admin-kpi"><small>Vendas pelo WhatsApp</small><strong data-finance-field="whatsapp_sales">'+brl(Number(stats.whatsapp_sales||0))+'</strong><em>Vendas assistidas</em></div><div class="admin-kpi"><small>Vendas pelo site</small><strong data-finance-field="online_sales">'+brl(Number(stats.online_sales||0))+'</strong><em>Pedidos online</em></div></div>'+
  '<section class="admin-section"><h2>Financeiro por método de pagamento</h2><div class="admin-methods">'+methods+'</div><p style="font-size:11px;color:#7c7164;margin:12px 0 0">Valores calculados pelos status registrados no painel. Cancelar um pedido pago mantém o recebimento até que o pagamento seja marcado como estornado. O estorno considera o valor registrado no recebimento. Estornos antigos sem evidência de valor, excluídos dos totais: <b data-finance-field="refunds_without_evidence">'+Number(stats.refunds_without_evidence||0)+'</b>.</p></section>'+
  '<section class="admin-section"><h2>Pedidos e recebimentos</h2><div class="admin-heading-tools"><input class="admin-filter" id="adminOrderSearch" maxlength="120" placeholder="Buscar cliente, telefone ou pedido"><select class="admin-filter" id="adminOrderFilter"><option value="all">Todos</option><option value="paid">Pagos</option><option value="pending">Não pagos</option><option value="cancelled">Cancelados</option></select></div><div id="adminOrdersList">'+ordersHtml+'</div><div class="admin-heading-tools"><button id="adminOrderPrevious" type="button" class="admin-secondary">Anterior</button><span id="adminOrderPage" role="status"></span><button id="adminOrderNext" type="button" class="admin-secondary">Próxima</button></div><p style="font-size:11px;color:#887e70">Pesquisa em todo o histórico. O gráfico usa até 250 pedidos recentes; os indicadores consideram o histórico completo.</p></section>'+
- '<section class="admin-section"><h2>Equipe de vendas online</h2><p style="font-size:13px;color:#786e61">Libere o e-mail de acesso ao caixa. A assistente escolhe seu nome no painel, e o pedido registra esse nome junto com a conta usada.</p><form id="salesStaffForm" class="admin-form"><div class="admin-form-grid"><label>Nome do atendente<input id="staffName" required maxlength="100" placeholder="Nome e sobrenome"></label><label>E-mail autorizado<input id="staffEmail" type="email" required maxlength="180" placeholder="atendente@empresa.com"></label><label>Status<select id="staffActive"><option value="true">Ativo</option><option value="false">Bloqueado</option></select></label></div><button type="submit" class="admin-primary">Salvar acesso de atendente</button></form><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Atendente</th><th>E-mail</th><th>Acesso</th></tr></thead><tbody>'+salesStaff.map(s=>'<tr><td>'+escapeHtml(s.full_name)+'</td><td>'+escapeHtml(s.email)+'</td><td>'+(s.active?'Ativo':'Bloqueado')+'</td></tr>').join('')+'</tbody></table></div><p style="font-size:12px;color:#786e61">Link de acesso para a equipe: <a href="?vendas=1" target="_blank" rel="noopener">Abrir lançamento de vendas</a>. O atendente precisa ter uma conta cadastrada com o mesmo e-mail liberado.</p></section>'+
+ '<section class="admin-section"><h2>Equipe de vendas online</h2><p style="font-size:13px;color:#786e61">Libere o e-mail de acesso ao caixa. O terminal usa o nome cadastrado aqui e vincula as vendas a essa conta.</p><form id="salesStaffForm" class="admin-form"><div class="admin-form-grid"><label>Nome do atendente<input id="staffName" required maxlength="100" placeholder="Nome e sobrenome"></label><label>E-mail autorizado<input id="staffEmail" type="email" required maxlength="180" placeholder="atendente@empresa.com"></label><label>Status<select id="staffActive"><option value="true">Ativo</option><option value="false">Bloqueado</option></select></label></div><button type="submit" class="admin-primary">Salvar acesso de atendente</button></form><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Atendente</th><th>E-mail</th><th>Acesso</th></tr></thead><tbody>'+salesStaff.map(s=>'<tr><td>'+escapeHtml(s.full_name)+'</td><td>'+escapeHtml(s.email)+'</td><td>'+(s.active?'Ativo':'Bloqueado')+'</td></tr>').join('')+'</tbody></table></div><p style="font-size:12px;color:#786e61">Link de acesso para a equipe: <a href="?vendas=1" target="_blank" rel="noopener">Abrir lançamento de vendas</a>. O atendente precisa ter uma conta cadastrada com o mesmo e-mail liberado.</p></section>'+
  '<section class="admin-section"><div class="admin-section-heading"><div><h2>Cadastro e catálogo de produtos</h2><p>Edite preços, promoções, imagens e informações exibidas na vitrine.</p></div><button type="button" class="admin-secondary" id="centralizeProductImages">Centralizar fotos já cadastradas</button></div><form id="productForm" class="admin-form"><input id="editProductId" type="hidden"><div class="admin-form-grid"><label>Nome<input id="pName" required maxlength="120"></label><label>Categoria<select id="pCategory" required><option value="">Selecione uma categoria</option>'+[...categories.map(([label])=>label),...ALCOHOL_FREE_WINES].map(label=>'<option value="'+escapeHtml(label)+'">'+escapeHtml(label)+'</option>').join('')+'</select></label><label>País<select id="pCountry"><option value="">Não se aplica</option>'+countries.map(c=>'<option value="'+escapeHtml(c[0])+'">'+escapeHtml(c[0])+'</option>').join('')+'</select></label><label>Preço atual (R$)<input id="pPrice" type="number" min="0.01" step="0.01" required></label><label>Preço anterior (R$)<input id="pComparePrice" type="number" min="0.01" step="0.01"></label><label>Descrição<input id="pDescription" maxlength="240"></label><label>Imagem do produto (JPG, PNG ou WEBP)<input id="pImageFile" type="file" accept="image/jpeg,image/png,image/webp"></label><label>URL da imagem atual (opcional)<input id="pImageUrl" type="url" maxlength="1000" placeholder="https://..."></label></div><div class="admin-actions"><button type="submit" class="admin-primary">Salvar produto</button><button type="button" class="admin-secondary" id="clearProduct">Limpar</button></div></form>'+productFilters+'<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Produto</th><th>Categoria</th><th>Preço</th><th>Status</th><th>Ações</th></tr></thead><tbody>'+productAdminRows+'</tbody></table></div></section>'+
  '<section class="admin-section"><h2>Clientes cadastrados</h2><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Cliente</th><th>WhatsApp</th><th>Cadastro</th></tr></thead><tbody>'+profiles.map(p=>'<tr><td>'+escapeHtml(p.full_name||'Cliente')+'</td><td>'+escapeHtml(p.phone||'—')+'</td><td>'+new Date(p.created_at).toLocaleDateString('pt-BR')+'</td></tr>').join('')+'</tbody></table></div></section>';
  
  const adminAreaConfig=[
   {id:'discounts',label:'Descontos para clientes',desc:'Regra de desconto, autorizações e limites por atendente.'},
+  {id:'discountPins',label:'PINs de desconto',desc:'Gere e desative códigos de autorização.'},
   {id:'orders',label:'Pedidos online',desc:'Acompanhe pedidos, andamento e pagamentos.'},
   {id:'finance',label:'Faturamento detalhado',desc:'Recebimentos separados por forma de pagamento.'},
   {id:'promotions',label:'Promoções do dia',desc:'Escolha os vinhos em oferta para hoje.'},
@@ -2127,10 +2116,13 @@ async function loadAdminDashboard({background = false} = {}){
  const discountPolicy=document.createElement('div');discountPolicy.className='admin-discount-policy-note';
  discountPolicy.innerHTML='<b>Política de descontos vigente</b><p>O desconto é opcional e pode ser em percentual ou em reais. Acima de 3% do subtotal, é obrigatória a senha de autorização.</p>';
  areaPanels.discounts.prepend(discountPolicy);
+ const discountPins=mountDiscountPins(areaPanels.discountPins,supa);
  const setAdminArea=key=>{
+  if(key!=='discountPins')discountPins.clear();
   activeAdminArea=key;
   Object.entries(areaPanels).forEach(([id,panel])=>panel.hidden=id!==key);
   content.querySelectorAll('[data-open-admin-area]').forEach(button=>button.setAttribute('aria-expanded',String(button.dataset.openAdminArea===key)));
+  if(key==='discountPins')void discountPins.load();
  };
  areaNav.querySelectorAll('[data-open-admin-area]').forEach(button=>button.onclick=()=>setAdminArea(activeAdminArea===button.dataset.openAdminArea?'':button.dataset.openAdminArea));
  setAdminArea(activeAdminArea);
