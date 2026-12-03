@@ -14,7 +14,7 @@ const dataColumns='id,active,name,category,country,price,compare_at_price,promot
 
 export function configureFeatures(options) { client=options; }
 export async function openGiftKit(existing=null) {
-  const {openGiftExperience}=await import('./gift-experience.mjs');
+  const {openGiftExperience}=await import('./gift-experience.mjs?v=kit-embalagem-fixa-v1');
   return openGiftExperience({client,modal,action,productImage,getData},existing);
 }
 

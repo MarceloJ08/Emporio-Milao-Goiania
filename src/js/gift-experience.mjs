@@ -55,13 +55,14 @@ export function downloadGiftCard(card){
 export async function openGiftExperience(api,existing=null){
   const {client,modal,action,productImage,getData}=api;
   const {dialog,panel}=modal('Monte seu Kit Presente','gift-dialog');
-  let catalog,presets,settings,byId,packages;
-  let step=0,filter='',quote=null,loading=false;
+  let catalog,presets,settings,byId,fixedPackage;
+  let step=0,filter='',query='',shown=24,quote=null,loading=false;
   const state={occasion:'',wine:'',sides:[],extra:'',package:'',style:'classico',message:'',from:'',to:'',method:'delivery',address:'',date:'',preset:''};
   const setupCatalog=async()=>{
     catalog=await getData();
     byId=new Map(catalog.products.map(p=>[p.id,p]));
-    packages=giftProducts(catalog,'embalagem');
+    fixedPackage=giftProducts(catalog,'embalagem').sort((a,b)=>a.id<b.id?-1:Number(a.id>b.id))[0];
+    state.package=fixedPackage?.id||'';
   };
   async function start(){
     panel.innerHTML='<p role="status">Consultando os itens do catálogo…</p>';
@@ -96,7 +97,7 @@ export async function openGiftExperience(api,existing=null){
     state.wine=products.find(p=>p.categoria_kit==='vinho')?.id||'';
     state.sides=products.filter(p=>['queijo','petisco'].includes(p.categoria_kit)).map(p=>p.id);
     state.extra=products.find(p=>['acessorio','doce'].includes(p.categoria_kit))?.id||'';
-    state.package=products.find(p=>p.categoria_kit==='embalagem')?.id||'';
+    state.package=fixedPackage?.id||'';
   }
   function subtotal(){
     const preset=presets.find(p=>p.id===state.preset);
@@ -109,7 +110,6 @@ export async function openGiftExperience(api,existing=null){
       if(step===1)state.wine=value;
       if(step===2)state.sides=state.sides.includes(value)?state.sides.filter(x=>x!==value):[...state.sides,value].slice(-2);
       if(step===3)state.extra=state.extra===value?'':value;
-      if(step===4)state.package=value;
       if(before!==JSON.stringify(idsOf(state).sort()))state.preset='';
     }
     quote=null;render();
@@ -119,8 +119,9 @@ export async function openGiftExperience(api,existing=null){
     const available=categoryAtStep[step].flatMap(category=>giftProducts(catalog,category));
     const max=Number(filter)||Infinity;
     const pair=byId.get(state.wine)?.produto_combina_ids||[];
-    if(step===1&&!packages.length)return [];
-    return available.filter(p=>step!==1||p.price<=max).sort((a,b)=>{
+    const normalize=text=>text.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim();
+    const term=normalize(query);
+    return available.filter(p=>step!==1||(p.price<=max&&(!term||normalize(p.name).includes(term)))).sort((a,b)=>{
       const weight=p=>step===1?Number(p.ocasioes?.includes(occasionKey[state.occasion])):Number(pair.includes(p.id));
       return weight(b)-weight(a)||a.price-b.price;
     });
@@ -129,10 +130,10 @@ export async function openGiftExperience(api,existing=null){
     const list=candidates();
     if(!list.length){
       if(step===2||step===3)return '<p class="feature-note">Nenhum complemento disponível para esta combinação. Você pode continuar sem ele.</p>';
-      if(step===1&&filter)return `<p class="feature-note">Nenhum vinho para kit disponível com esse limite.</p>${action('data-gift-action','clear-filter','Mostrar todos os preços')}`;
+      if(step===1&&(filter||query))return `<p class="feature-note">Nenhum vinho encontrado com esses filtros.</p>${action('data-gift-action','clear-filter','Limpar filtros')}`;
       const occasion=GIFT_OCCASION[state.occasion];
       const message=occasion?'Olá! Gostaria de consultar um kit presente para a ocasião '+occasion+'.':'Olá! Gostaria de consultar as opções de kit presente.';
-      const note=step===1?'A montagem online precisa de um vinho e uma embalagem publicados no catálogo.':'Nenhuma embalagem está publicada no catálogo.';
+      const note='Nenhum vinho está disponível para montagem neste momento.';
       return `<p class="feature-note">${h(note)}</p><div class="feature-actions">
         ${action('data-gift-action','refresh-catalog','Atualizar catálogo')}
         <a class="feature-button feature-primary" href="${h(client.waLink(message))}" target="_blank" rel="noopener">Consultar kits no WhatsApp</a>
@@ -140,8 +141,9 @@ export async function openGiftExperience(api,existing=null){
     }
     const chosen=idsOf(state);
     const pairs=byId.get(state.wine)?.produto_combina_ids||[];
-    return list.map(p=>`<button type="button" class="gift-choice" data-gift-product="${h(p.id)}" aria-pressed="${chosen.includes(p.id)}">
-      ${productImage(p)}<span><b>${h(p.name)}</b><small>${money(p.price)}${pairs.includes(p.id)?' · Combina':''}${step===1&&p.ocasioes?.includes(occasionKey[state.occasion])?' · Indicado para a ocasião':''}</small></span></button>`).join('');
+    return list.slice(0,shown).map(p=>`<button type="button" class="gift-choice" data-gift-product="${h(p.id)}" aria-pressed="${chosen.includes(p.id)}">
+      ${productImage(p)}<span><b>${h(p.name)}</b><small>${money(p.price)}${pairs.includes(p.id)?' · Combina':''}${step===1&&p.ocasioes?.includes(occasionKey[state.occasion])?' · Indicado para a ocasião':''}</small></span></button>`).join('')+
+      (list.length>shown?action('data-gift-action','more','Mostrar mais vinhos'):'');
   }
   function cardPreview(){
     const look=panel.querySelector('.gift-card-preview');
@@ -152,7 +154,8 @@ export async function openGiftExperience(api,existing=null){
   function stepContents(){
     if(step===0)return `<div class="feature-options">${Object.entries(GIFT_OCCASION).map(([id,label])=>`<button type="button" class="feature-button" data-gift-product="${id}" aria-pressed="${state.occasion===id}">${label}</button>`).join('')}</div>
       ${presets.length?`<h4>Prontos para presentear</h4><p>O preço fechado vale para a combinação original. Se você trocar um item, o total será recalculado.</p><div class="feature-options">${presets.map(p=>action('data-gift-preset',p.id,p.name+' · '+money(p.price))).join('')}</div>`:''}`;
-    if(step<=4)return `${step===1?`<label class="gift-filter">Preço máximo do vinho<select id="giftPriceFilter"><option value="">Todos</option>${[150,400,1000].map(n=>`<option value="${n}" ${filter===String(n)?'selected':''}>Até ${money(n)}</option>`).join('')}</select></label>`:''}
+    if(step===4)return `<p>Todos os kits usam a embalagem padrão da loja.</p>${fixedPackage?productImage(fixedPackage)+`<p><strong>${h(fixedPackage.name)}</strong> · ${money(fixedPackage.price)}</p>`:''}`;
+    if(step<=3)return `${step===1?`<label>Buscar vinho<input id="giftWineSearch" type="search" value="${h(query)}" placeholder="Digite o nome do vinho"></label><label class="gift-filter">Preço máximo do vinho<select id="giftPriceFilter"><option value="">Todos</option>${[150,400,1000].map(n=>`<option value="${n}" ${filter===String(n)?'selected':''}>Até ${money(n)}</option>`).join('')}</select></label>`:''}
       ${step===2?'<p>Opcional · até dois queijos ou petiscos.</p>':step===3?'<p>Opcional · escolha um acessório ou doce.</p>':''}<div class="gift-options">${optionRows()}</div>`;
     if(step===5)return `<div class="gift-card-fields"><label>Quem envia<input data-gift-field="from" value="${h(state.from)}" maxlength="80"></label><label>Quem recebe<input data-gift-field="to" value="${h(state.to)}" maxlength="80"></label>
       <label>Estilo do cartão<select data-gift-field="style">${Object.entries(CARD_STYLE).map(([id,label])=>`<option value="${id}" ${state.style===id?'selected':''}>${label}</option>`).join('')}</select></label>
@@ -164,7 +167,7 @@ export async function openGiftExperience(api,existing=null){
       `<label>Endereço de entrega<textarea data-gift-field="address" maxlength="300" rows="3">${h(state.address)}</textarea></label><label>Data desejada<input type="date" data-gift-field="date" min="${today()}" value="${h(state.date)}"></label><p>A loja confirma a data e eventuais taxas pelo WhatsApp.</p>`}`;
     }
     return `<div class="gift-assembly">${idsOf(state).map(id=>productImage(byId.get(id))).join('')}</div><ul>${idsOf(state).map(id=>`<li>${h(byId.get(id)?.name)} · ${money(byId.get(id)?.price)}</li>`).join('')}</ul>
-      <p>${state.method==='pickup'?'Retirada a combinar pelo WhatsApp':h(state.address)+' · '+h(showDate(state.date))}</p><div class="gift-card-preview"></div>`;
+      <p>${h(quote?.packaging_label||'Embalagem padrão do kit')}</p><p>${state.method==='pickup'?'Retirada a combinar pelo WhatsApp':h(state.address)+' · '+h(showDate(state.date))}</p><div class="gift-card-preview"></div>`;
   }
   function render(){
     if(!dialog.open)return;
@@ -176,8 +179,8 @@ export async function openGiftExperience(api,existing=null){
      <p class="gift-error" role="alert"></p>
      <div class="gift-total"><div><small>Total ${step<7?'estimado':''}</small><strong>${money(quote?.price||subtotal())}</strong></div><div class="feature-actions">${step?action('data-gift-action','back','Voltar'):''}${action('data-gift-action',step===7?'add':'next',step===7?'Adicionar kit à sacola':'Continuar',true)}</div></div>`;
     cardPreview();
-    if((step===1||step===4)&&!candidates().length)panel.querySelector('[data-gift-action="next"]').disabled=true;
-    panel.querySelectorAll('[data-gift-product]').forEach(b=>b.onclick=()=>choose(b.dataset.giftProduct));
+    bindChoices(panel);
+    if(step===1)updateWineContinue();
     panel.querySelectorAll('[data-gift-preset]').forEach(button=>button.onclick=()=>{
       const p=presets.find(x=>x.id===button.dataset.giftPreset);
       if(!p?.product_ids?.length||!p.product_ids.every(id=>isGiftProduct(byId.get(id)))){showError('Este kit pronto está indisponível. Você pode montar um kit com os itens disponíveis.');return;}
@@ -186,7 +189,8 @@ export async function openGiftExperience(api,existing=null){
       if(!state.occasion)state.occasion='outra';
       step=5;render();
     });
-    panel.querySelector('#giftPriceFilter')?.addEventListener('change',event=>{filter=event.target.value;render();});
+    panel.querySelector('#giftPriceFilter')?.addEventListener('change',event=>{filter=event.target.value;shown=24;updateOptions();});
+    panel.querySelector('#giftWineSearch')?.addEventListener('input',event=>{query=event.target.value;shown=24;updateOptions();});
     panel.querySelectorAll('[data-gift-field]').forEach(el=>el.oninput=()=>{
       const field=el.dataset.giftField;
       state[field]=el.value;
@@ -194,6 +198,19 @@ export async function openGiftExperience(api,existing=null){
     });
     panel.querySelectorAll('[data-gift-action]').forEach(b=>b.onclick=()=>handle(b.dataset.giftAction));
     panel.querySelector('h3').focus({preventScroll:true});
+  }
+  function bindChoices(root){
+    root.querySelectorAll('[data-gift-product]').forEach(b=>b.onclick=()=>choose(b.dataset.giftProduct));
+  }
+  function updateWineContinue(){
+    panel.querySelector('[data-gift-action="next"]').disabled=!state.wine&&!candidates().length;
+  }
+  function updateOptions(){
+    const options=panel.querySelector('.gift-options');
+    options.innerHTML=optionRows();
+    bindChoices(options);
+    options.querySelectorAll('[data-gift-action]').forEach(b=>b.onclick=()=>handle(b.dataset.giftAction));
+    if(step===1)updateWineContinue();
   }
   function showError(message){ const target=panel.querySelector('.gift-error'); if(target)target.textContent=message; }
   async function freshQuote(){
@@ -204,7 +221,8 @@ export async function openGiftExperience(api,existing=null){
   }
   async function handle(command){
     if(loading)return;
-    if(command==='clear-filter'){filter='';render();return;}
+    if(command==='clear-filter'){filter='';query='';shown=24;render();return;}
+    if(command==='more'){shown+=24;updateOptions();return;}
     if(command==='refresh-catalog'){
       loading=true;
       const button=panel.querySelector('[data-gift-action="refresh-catalog"]');
@@ -229,7 +247,6 @@ export async function openGiftExperience(api,existing=null){
     }
     if(step===0&&!state.occasion){showError('Escolha uma ocasião.');return;}
     if(step===1&&!state.wine){showError('Escolha o vinho do kit.');return;}
-    if(step===4&&!state.package){showError('Escolha uma embalagem.');return;}
     if(step===5&&hasOffensiveText([state.message,state.from,state.to].join(' '))){showError('Revise o texto do cartão.');return;}
     if(step<6){step++;render();return;}
     try{

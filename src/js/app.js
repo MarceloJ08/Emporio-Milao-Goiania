@@ -33,7 +33,7 @@ let cartLoadSequence=0;
 let experiences;
 async function runCatalogExperience(method,...args) {
  try {
-   experiences ||= import('./catalog-experiences.mjs?v=legendas-litragem-v1').then(module=>{
+   experiences ||= import('./catalog-experiences.mjs?v=kit-embalagem-fixa-v1').then(module=>{
      module.configureFeatures({supa,catalogPrice,add,openCart,waLink,toast,favoriteButton,saveGiftKit:kit=>{
        const existing=giftKits.findIndex(item=>item.id===kit.id);
        if(existing>=0)giftKits.splice(existing,1,kit);
@@ -912,7 +912,7 @@ document.getElementById('checkout').onclick=async()=>{
  for(const k of registered.gift_kits || []){
    const heading='Kit Presente · '+(GIFT_OCCASION[k.occasion]||k.occasion)+' — '+brl(Number(k.price));
    const delivery=k.method==='pickup'?pickupInstructions:'Entrega em '+k.address+' · data desejada '+k.date.split('-').reverse().join('/');
-   lines.push([heading,'Itens e embalagem: '+k.items.map(item=>item.name).join(', '),delivery,'Cartão ('+k.style+'): '+(k.message||'Sem mensagem'),k.from?'De '+k.from:'',k.to?'Para '+k.to:''].filter(Boolean).join('\n'));
+   lines.push([heading,'Itens: '+k.items.map(item=>item.name).join(', '),k.packaging_label||'Embalagem padrão do kit',delivery,'Cartão ('+k.style+'): '+(k.message||'Sem mensagem'),k.from?'De '+k.from:'',k.to?'Para '+k.to:''].filter(Boolean).join('\n'));
  }
  const fulfillment = entries.length
    ? (pickup ? pickupInstructions : 'Entrega\nEndereço: ' + registered.delivery_address)
