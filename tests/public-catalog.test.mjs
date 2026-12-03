@@ -21,9 +21,24 @@ test('public catalog only fetches published fields and serves historical images 
   });
   const response=await catalog.fetch(new Request('https://example.test/api/catalog'));
   assert.equal(response.status,200);
-  assert.equal(response.headers.get('Cache-Control'),'public, max-age=15');
+  assert.equal(response.headers.get('Cache-Control'),'no-store');
   const rows = await response.json();
   assert.deepEqual(rows.map(p => p.image_url), [local, bottle+'?rev=1', storage, unrelated, null, local+'?rev=2']);
   assert.deepEqual(rows.map(({image_url, ...product}) => product), products.map(({image_url, ...product}) => product));
   assert.equal(fetchMock.mock.callCount(),1);
+});
+
+test('a consulta seguinte recebe uma oferta publicada após a primeira leitura',async t=>{
+  let promotion=null;
+  t.mock.method(globalThis,'fetch',async ()=>Response.json([{
+    id:'vinho',name:'Vinho',price:100,promotion_day:promotion?'2026-12-03':null,promotion_price:promotion
+  }]));
+  const request=new Request('https://example.test/api/catalog');
+  const before=await catalog.fetch(request);
+  promotion=79.90;
+  const after=await catalog.fetch(request);
+  assert.equal(before.headers.get('Cache-Control'),'no-store');
+  assert.equal(after.headers.get('Cache-Control'),'no-store');
+  assert.equal((await before.json())[0].promotion_price,null);
+  assert.equal((await after.json())[0].promotion_price,79.90);
 });

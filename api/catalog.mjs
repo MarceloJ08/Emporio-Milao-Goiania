@@ -27,7 +27,7 @@ export default {
         if(page.length<pageSize)break;
       }
       return Response.json(products,{headers:{
-        'Cache-Control':'public, max-age=15'
+        'Cache-Control':'no-store'
       }});
     }catch{
       console.warn('Public catalog refresh failed.');

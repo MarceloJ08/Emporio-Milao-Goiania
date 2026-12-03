@@ -226,12 +226,16 @@ let adminOrderQuery = {search:'',filter:'all',cursors:[null]};
 let adminOrderSearchTimer;
 let catalogLoadedDay = null;
 let catalogLoadedAt = 0;
+let catalogSnapshot = null;
 let catalogRequest = null;
 let salesWorkspaceRequest = 0;
 const searchKey = value => String(value ?? '').normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('pt-BR').trim();
+function isDailyPromotion(product, day = storeDay()) {
+ const regular=Number(product.regularPrice??product.price),offer=Number(product.promotion_price);
+ return product.promotion_day===day && offer>0 && offer<regular;
+}
 function catalogPrice(product, day = storeDay()) {
- const regular=Number(product.price),offer=Number(product.promotion_price);
- return product.promotion_day===day && offer>0 && offer<regular ? offer : regular;
+ return isDailyPromotion(product,day)?Number(product.promotion_price):Number(product.regularPrice??product.price);
 }
 function loadProducts(){
   if(catalogRequest)return catalogRequest;
@@ -241,12 +245,12 @@ function loadProducts(){
 async function refreshProducts(){
   let data;
   try{
-    if(isAdminDashboardOpen()||['localhost','127.0.0.1'].includes(location.hostname)){
+    if(['localhost','127.0.0.1'].includes(location.hostname)){
       const result=await supa.from('products').select(listingColumns).eq('active',true).order('name');
       if(result.error)throw result.error;
       data=result.data;
     }else{
-      const response=await fetch('/api/catalog',{credentials:'same-origin',signal:AbortSignal.timeout(10000)});
+      const response=await fetch('/api/catalog',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(10000)});
       if(!response.ok)throw Error('Catálogo indisponível.');
       data=await response.json();
     }
@@ -256,8 +260,12 @@ async function refreshProducts(){
     if(!catalogLoadedAt)toast('Não foi possível atualizar o catálogo.');
     return false;
   }
-  const day=storeDay();
-  products=(data||[]).filter(p=>p.categoria_kit!=='embalagem').map(p=>{
+  const day=storeDay(), snapshot=JSON.stringify(data);
+  catalogLoadedAt=Date.now();
+  if(catalogLoadedDay===day&&catalogSnapshot===snapshot)return true;
+  catalogSnapshot=snapshot;
+  catalogLoadedDay=day;
+  products=data.filter(p=>p.categoria_kit!=='embalagem').map(p=>{
     const price=catalogPrice(p,day);
     return {...p,image_url:catalogImageUrl(p.image_url),price,regularPrice:Number(p.price),oldPrice:price<Number(p.price)?Number(p.price):Number(p.compare_at_price)||null};
   });
@@ -265,13 +273,20 @@ async function refreshProducts(){
   if(currentCollection)renderCollectionProducts();
   renderFavorites();
   renderCart();
-  catalogLoadedDay=day;
-  catalogLoadedAt=Date.now();
   return true;
 }
-document.addEventListener('visibilitychange',()=>{
- if(!document.hidden&&catalogLoadedDay&&(catalogLoadedDay!==storeDay()||Date.now()-catalogLoadedAt>=60000))loadProducts();
-});
+const catalogRefreshInterval=30000;
+function refreshVisibleCatalog(){
+ if(document.hidden||isAdminDashboardOpen()||document.body.classList.contains('sales-mode'))return;
+ if(catalogLoadedDay!==storeDay()||Date.now()-catalogLoadedAt>=catalogRefreshInterval)loadProducts();
+}
+document.addEventListener('visibilitychange',refreshVisibleCatalog);
+window.setInterval(()=>{
+ const section=document.getElementById('catalogo');
+ const bounds=section?.getBoundingClientRect();
+ if(currentCollection||document.getElementById('cartDrawer').classList.contains('open')||
+    (!section?.hidden&&bounds&&bounds.top<window.innerHeight&&bounds.bottom>0))refreshVisibleCatalog();
+},catalogRefreshInterval);
 function readStoredCart(key) {
   try {
     const items=JSON.parse(localStorage.getItem(key)||'{}');
@@ -717,8 +732,11 @@ function renderCatalogPage(grid,list,limit,card,showMore){
  grid.append(more);
 }
 function renderProducts(append=false){if(append!==true)storefrontLimit=catalogPageSize;let q=document.getElementById('search').value;let sort=document.getElementById('sort').value;const country=document.getElementById('catalogCountry').value;const showingPicks=sort==='default' && !country && !q.trim() && !activeWineShortcut && activeCategory==='Todos';
-document.getElementById('catalogTitle').textContent=showingPicks?'Recomendados da casa':'Resultados do catálogo';
-const candidates=showingPicks?recommendedIds.map(id=>products.find(p=>p.id===id)).filter(Boolean):products;
+const day=storeDay();
+const daily=showingPicks?products.filter(p=>isDailyPromotion(p,day)):[];
+const dailyIds=new Set(daily.map(p=>p.id));
+document.getElementById('catalogTitle').textContent=showingPicks?(daily.length?'Promoções do dia e recomendados da casa':'Recomendados da casa'):'Resultados do catálogo';
+const candidates=showingPicks?[...daily,...recommendedIds.filter(id=>!dailyIds.has(id)).map(id=>products.find(p=>p.id===id)).filter(Boolean)]:products;
 let list=candidates.filter(p=>(!country||p.country===country)&&(activeCategory==='Todos'||p.category===activeCategory)&&matchesWineShortcut(p,activeWineShortcut)&&matchesCatalogSearch(p,q));if(sort==='low')list.sort((a,b)=>a.price-b.price);if(sort==='high')list.sort((a,b)=>b.price-a.price);if(sort==='name')list.sort((a,b)=>a.name.localeCompare(b.name));let el=document.getElementById('productGrid');if(showingPicks && !list.length){el.textContent='Consulte o catálogo completo para explorar os rótulos disponíveis.';return;}if(!list.length&&(q.trim()||activeWineShortcut)){el.textContent='Nenhum produto com esses filtros. Tente outro termo ou ajuste a seleção.';return;}if(!list.length){el.innerHTML=`<div class="empty"><b>Essa prateleira está sendo preparada.</b><p>Consulte a equipe para receber a lista atualizada desta categoria.</p><a class="btn" style="background:var(--forest);color:white;margin-top:10px" target="_blank" href="${waLink('Olá! Gostaria de consultar os produtos e preços desta categoria: '+activeCategory+'.')}">Consultar no WhatsApp</a></div>`;return}renderCatalogPage(el,list,storefrontLimit,p=>'<article class="product">'+productArtHtml(p)+favoriteButton(p,'favorite-on-card')+'<div class="product-body"><div class="product-meta">'+escapeHtml(p.country||'Empório Milão')+' · '+escapeHtml(p.category)+'</div><h3>'+escapeHtml(productDisplayName(p))+'</h3><p>'+escapeHtml(productDescription(p.descricao_curta||p.description))+'</p>'+wineVintageBadge(p)+productVolumeHtml(p)+productPriceHtml(p)+catalogDetailsButton(p)+'<button class="add" data-add="'+escapeHtml(p.id)+'">Adicionar à sacola +</button></div></article>',()=>{storefrontLimit+=catalogPageSize;renderProducts(true);});el.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>add(b.dataset.add))}
 function waLink(msg){return 'https://wa.me/'+WA+'?text='+encodeURIComponent(msg)}
 const maxOrderItemQuantity = 99;
@@ -953,7 +971,7 @@ function collectionMatches(product,collection){
  const requested=collection.category.toLowerCase();
  if(requested==='seleção black friday')return blackFridaySelection.has(product.id);
  if(requested==='ofertas')return Number(product.oldPrice)>Number(product.price);
- if(requested==='promoções do dia')return isWine(product) && product.promotion_day===storeDay() && Number(product.oldPrice)>Number(product.price);
+ if(requested==='promoções do dia')return isDailyPromotion(product);
  if(collection.country&&(product.country||'').toLowerCase()!==collection.country.toLowerCase())return false;
  const extraMatch=matchExtraCollection(product,collection.category);
  const wineMatch=matchWineCollection(product,collection.category);
@@ -968,7 +986,7 @@ function openCollection(collection){
  currentCollection={category:collection.category||'Vinhos',country:collection.country||'',style:collection.style||'',maxPrice:collection.maxPrice||''};
  const params=new URLSearchParams();params.set('colecao',currentCollection.category);if(currentCollection.country)params.set('pais',currentCollection.country);if(currentCollection.style)params.set('estilo',currentCollection.style);if(currentCollection.country&&currentCollection.maxPrice)params.set('preco',currentCollection.maxPrice);
  history.pushState({collection:currentCollection},'',location.pathname+'?'+params.toString());
- renderCollection();window.scrollTo({top:0,behavior:'smooth'});
+ renderCollection();if(searchKey(currentCollection.category)==='promocoes do dia')loadProducts();window.scrollTo({top:0,behavior:'smooth'});
 }
 function closeCollection(updateHistory=true){
  currentCollection=null;if(updateHistory)history.pushState({},'',location.pathname);
@@ -2110,8 +2128,15 @@ async function loadAdminDashboard({background = false} = {}){
    button.disabled=true;
    const {data,error}=await supa.from('products').update({promotion_day:day,promotion_price:price}).eq('id',id).select('id').single();
    if(error||!data){button.disabled=false;toast('Não foi possível atualizar a promoção.');return;}
-   toast(day?'Oferta publicada.':'Oferta retirada.');
-   await loadProducts();await loadAdminDashboard();
+   await catalogRequest;
+   const refreshed=await loadProducts();
+   const publicProduct=products.find(product=>product.id===id);
+   const confirmed=refreshed&&publicProduct&&(day
+     ? publicProduct.promotion_day===day&&Number(publicProduct.promotion_price)===price&&publicProduct.price===price
+     : publicProduct.promotion_day==null&&publicProduct.promotion_price==null);
+   toast(confirmed?(day?'Oferta publicada no catálogo.':'Oferta retirada do catálogo.')
+     :'Alteração salva no ADM. A atualização no catálogo ainda não foi confirmada.');
+   await loadAdminDashboard();
  }
  const discountPolicy=document.createElement('div');discountPolicy.className='admin-discount-policy-note';
  discountPolicy.innerHTML='<b>Política de descontos vigente</b><p>O desconto é opcional e pode ser em percentual ou em reais. Acima de 3% do subtotal, é obrigatória a senha de autorização.</p>';
