@@ -234,23 +234,11 @@ html:not([data-appearance="previous"]) :is(#colecao, #catalogo) {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.category-object.bottle.veuve {
-  width: 31px;
-  --dark: #252b16;
-  --mid: #41472b;
-  --light: #626e40;
-  --label: #efaa18;
-}
-.category-object.bottle.veuve::before { background: linear-gradient(90deg,#8d561c,#eeb035,#ad6515); }
-.category-object.can.soda {
-  --dark: #800e1c;
-  --mid: #b41626;
-  --light: #e65850;
-  --label: #fff5e6;
-}
-.category-object.can.soda::before {
-  inset: 48% 13% auto;
-  height: 5px;
-  border-radius: 50%;
-  transform: rotate(-12deg);
+#categoryGrid .category-packshot {
+  display: block;
+  width: 80px;
+  height: clamp(61px, 6vw, 82px);
+  object-fit: contain;
+  object-position: center;
+  mix-blend-mode: multiply;
 }

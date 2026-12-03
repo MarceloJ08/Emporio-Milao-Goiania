@@ -649,7 +649,7 @@ const categoryObjects = {
     "Decanter Norton"
   ],
   "Refrigerantes": [
-    "can soda",
+    "can",
     "Coca-Cola"
   ],
   "Sucos": [
@@ -721,17 +721,25 @@ const categoryObjects = {
     "Campari"
   ],
   "Champagne": [
-    "bottle champagne veuve",
+    "bottle champagne",
     "Veuve Clicquot"
   ]
+};
+const categoryPackshots = {
+ 'Champagne': '/src/images/catalogo/veuve-clicquot-brut-yellow-label.webp',
+ 'Refrigerantes': '/src/images/coca-cola-original.png'
 };
 function renderCategories() {
  const grid=document.getElementById('categoryGrid');
  grid.innerHTML=categories.map(([name,icon,description])=>{
   const object=categoryObjects[name];
-  const illustration=object
-   ? '<span class="category-object '+object[0]+'"><span></span></span><span class="category-product">'+escapeHtml(object[1])+'</span>'
-   : '<span class="symbol">'+storeIcon(icon)+'</span>';
+  const photo=categoryPackshots[name];
+  const productName=object ? '<span class="category-product">'+escapeHtml(object[1])+'</span>' : '';
+  const illustration=photo
+   ? '<img class="category-packshot" src="'+escapeHtml(photo)+'" alt="" width="80" height="72" loading="lazy" decoding="async">'+productName
+   : object
+    ? '<span class="category-object '+object[0]+'"><span></span></span>'+productName
+    : '<span class="symbol">'+storeIcon(icon)+'</span>';
   return '<button type="button" class="category'+(activeCategory===name?' selected':'')+'" data-cat="'+escapeHtml(name)+'">'
    +'<span class="category-photo" aria-hidden="true">'+illustration+'</span>'
    +'<b>'+escapeHtml(name)+'</b><small>'+escapeHtml(description)+'</small></button>';

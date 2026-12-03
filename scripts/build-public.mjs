@@ -25,6 +25,7 @@ const publicFiles = [
   'src/entrada/signature-entrance.css',
   'src/entrada/vendor/gsap-3.13.0.min.js',
   'src/images/adega-madeira-escura.jpg',
+  'src/images/coca-cola-original.png',
   'src/images/adega-madeira-iluminada.jpg',
   'src/images/barca-velha-2004.jpg',
   'src/images/emporio-milao-logo.svg',
