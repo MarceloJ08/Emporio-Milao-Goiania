@@ -33,7 +33,7 @@ let cartLoadSequence=0;
 let experiences;
 async function runCatalogExperience(method,...args) {
  try {
-   experiences ||= import('./catalog-experiences.mjs?v=cloudflare-only').then(module=>{
+   experiences ||= import('./catalog-experiences.mjs?v=sommelier-fichas-v2').then(module=>{
      module.configureFeatures({supa,catalogPrice,add,openCart,waLink,toast,favoriteButton,saveGiftKit:kit=>{
        const existing=giftKits.findIndex(item=>item.id===kit.id);
        if(existing>=0)giftKits.splice(existing,1,kit);

@@ -16,7 +16,7 @@ export const BUDGET = {
   acima1000:{label:'Acima de R$ 1.000', min:1000, max:Infinity},
   qualquer:{label:'Tanto faz', min:0, max:Infinity},
 };
-export const TASTE = {leve:'Leve', encorpado:'Encorpado', seco:'Seco', suave:'Suave ou adocicado', surpresa:'Surpreenda-me'};
+export const TASTE = {leve:'Leve', encorpado:'Encorpado', seco:'Seco', suave:'Suave ou adocicado', surpresa:'Surpreenda-me', sem_alcool:'Sem álcool'};
 export const SOMMELIER_FOOD = {
   carne:{label:'Carne vermelha ou churrasco', group:'carne'},
   massa_tomate:{label:'Massa com molho de tomate', group:'massa'},
@@ -71,30 +71,83 @@ function foodMatch(wine, choice) {
   return reason ? {rank:1, reason} : null;
 }
 
+// General style clues are used only when the catalog entry contains wine facts.
+const wineText = text => String(text ?? '').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
+
+function inferWineProfile(product) {
+  const type=product.tipo_vinho;
+  if(!TYPE[type])return null;
+  const grapes=wineText(product.uvas?.join(' '));
+  const source=wineText([product.name,product.descricao_curta,product.descricao_longa,product.description].join(' '));
+  if(!product.category || (!grapes && !product.descricao_curta && !product.descricao_longa && !product.description))return null;
+  const label=wineText(product.name);
+  const full=/\b(cabernet sauvignon|syrah|shiraz|tannat|petit verdot|primitivo|zinfandel|touriga nacional|malbec)\b/.test(grapes);
+  const light=/\b(gamay|pinot noir|sauvignon blanc|pinot grigio|pinot gris|albarino|alvarinho|verdejo)\b/.test(grapes);
+  const highAcid=/\b(sauvignon blanc|riesling|chenin blanc|albarino|alvarinho|sangiovese|nebbiolo|gamay|barbera)\b/.test(grapes);
+  const explicitlySweet=/\b(moscatel|demi[ -]sec|doux|doce|sweet|suave|demi[ -]sweet)\b/.test(label)||/\b(?:vinho|estilo) (?:doce|suave)\b/.test(source);
+  const explicitlyDry=/\bbrut\b/.test(label)||/\b(?:vinho|tinto|branco|rose|estilo) seco\b/.test(source);
+  const plausiblyDry=type==='tinto'&&/\b(cabernet sauvignon|cabernet franc|merlot|malbec|pinot noir|sangiovese|syrah|shiraz|gamay|nebbiolo|tempranillo)\b/.test(grapes);
+  const notes=suggestWineFacts({description:source});
+  const body=product.corpo||notes.corpo||(full&&!light&&type==='tinto'?'encorpado':light&&!full&&['tinto','branco'].includes(type)?'leve':null);
+  const style=product.estilo||notes.estilo||(explicitlySweet?'doce':explicitlyDry||plausiblyDry?'seco':null);
+  const tannins=product.taninos||(type==='tinto'&&full&&!light?'media':type==='tinto'&&light&&!full?'baixa':null);
+  return {...product,corpo:body,estilo:style,acidez:product.acidez||(highAcid?'alta':null),taninos:tannins,
+    harmoniza_com:product.harmoniza_com||[],ocasioes:product.ocasioes||[]};
+}
+
+function generalPairing(wine, choice) {
+  const documented=foodMatch(wine,choice);
+  if(documented)return documented;
+  const type=wine.tipo_vinho;
+  const dry=wine.estilo==='seco';
+  if(choice==='carne'&&type==='tinto'&&wine.estilo!=='doce')
+    return {rank:1,reason:'tintos são um ponto de partida para carne vermelha'};
+  if(choice==='massa_tomate'&&type==='tinto'&&wine.estilo!=='doce'&&wine.acidez==='alta')
+    return {rank:1,reason:'um tinto com acidez tende a acompanhar molho de tomate'};
+  if(choice==='massa_cremosa'&&type==='branco'&&((wine.acidez==='alta'&&wine.estilo!=='doce')||dry))
+    return {rank:1,reason:'brancos frescos são uma opção para molhos cremosos'};
+  if(choice==='peixe'&&(['branco','rose'].includes(type)||type==='espumante'&&dry)&&wine.estilo!=='doce')
+    return {rank:1,reason:'esse tipo de vinho é uma opção para peixe ou frutos do mar'};
+  if(choice==='queijo'&&['tinto','branco','rose','espumante','fortificado'].includes(type))
+    return {rank:1,reason:'é uma opção para queijos; o melhor par depende do tipo de queijo'};
+  return null;
+}
+
 export function recommendWines(products, answers) {
   const ranked = [];
   for(const product of products){
-    if(product.active!==true||isAlcoholFreeWine(product)||!profileComplete(product)||!wineInBudget(product.price,answers))continue;
-    const taste=answers.taste==='surpresa'||product.corpo===answers.taste||product.estilo===answers.taste||(answers.taste==='suave'&&product.estilo==='doce');
+    if(product.active!==true||isAlcoholFreeWine(product)!==(answers.taste==='sem_alcool')||!wineInBudget(product.price,answers))continue;
+    const confirmed=profileComplete(product);
+    const profile=confirmed?product:inferWineProfile(product);
+    if(!profile)continue;
+    const taste=['surpresa','sem_alcool'].includes(answers.taste)||profile.corpo===answers.taste||profile.estilo===answers.taste||(answers.taste==='suave'&&profile.estilo==='doce');
     if(!taste)continue;
-    const pairing=foodMatch(product,answers.food);
+    const pairing=confirmed?foodMatch(profile,answers.food):generalPairing(profile,answers.food);
     if(!pairing)continue;
-    ranked.push({product,pairing,occasion:product.ocasioes.includes(answers.occasion)});
+    const occasion=profile.ocasioes.includes(answers.occasion);
+    const type=profile.tipo_vinho;
+    const occasionFit=occasion?2:
+      (answers.occasion==='comemoracao'&&type==='espumante')||(answers.occasion==='churrasco'&&type==='tinto')||
+      (answers.occasion==='jantar_a_dois'&&['rose','espumante'].includes(type))?1:0;
+    ranked.push({product,pairing,occasion,occasionFit,estimated:!confirmed});
   }
-  ranked.sort((a,b)=>b.pairing.rank-a.pairing.rank||Number(b.occasion)-Number(a.occasion)||
+  ranked.sort((a,b)=>Number(a.estimated)-Number(b.estimated)||b.pairing.rank-a.pairing.rank||b.occasionFit-a.occasionFit||
     a.product.price-b.product.price||a.product.name.localeCompare(b.product.name,'pt-BR'));
   return {results:ranked.slice(0,3)};
 }
 
 export function wineReason(hit, answers) {
   const p=hit.product;
-  const facts=['corpo '+BODY[p.corpo].toLowerCase(),'estilo '+STYLE[p.estilo].toLowerCase()];
+  const facts=[BODY[p.corpo]&&'corpo '+BODY[p.corpo].toLowerCase(),STYLE[p.estilo]&&'estilo '+STYLE[p.estilo].toLowerCase()].filter(Boolean);
   if(p.aromas?.length)facts.push('aromas de '+p.aromas.slice(0,3).join(', '));
   const matches=[];
   if(hit.occasion)matches.push('indicado para '+OCCASION[answers.occasion].toLowerCase());
   if(hit.pairing.reason)matches.push(hit.pairing.reason);
   if(answers.budget!=='qualquer')matches.push('dentro do orçamento');
-  return facts.join(', ').replace(/^./,c=>c.toUpperCase())+(matches.length?' · '+matches.join(' · '):'')+'.';
+  const parts=[facts.join(', '),...matches].filter(Boolean);
+  if(hit.estimated)parts.push('sugestão estimada a partir do tipo, das uvas ou da descrição do catálogo');
+  const reason=parts.join(' · ').replace(/^./,c=>c.toUpperCase());
+  return reason?reason+'.':'Seleção baseada nas suas escolhas.';
 }
 
 export function wineOverview(wine) {

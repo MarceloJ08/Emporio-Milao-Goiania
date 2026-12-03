@@ -1,7 +1,7 @@
 import { allowsSommelierMetrics } from './privacy-choice.mjs';
 import {catalogImageUrl} from './catalog-source.mjs?v=cloudflare-only';
 
-import {BODY,STYLE,TYPE,INTENSITY,FOOD,OCCASION,KIT_CATEGORY,GIFT_OCCASION,CARD_STYLE,BUDGET,TASTE,PROFILE_FIELDS,SOMMELIER_FOOD,recommendWines,wineInBudget,parseWineBudget,wineReason,wineOverview,money,safeHtml as h,hasOffensiveText} from './catalog-profile.mjs';
+import {BODY,STYLE,TYPE,INTENSITY,FOOD,OCCASION,KIT_CATEGORY,GIFT_OCCASION,CARD_STYLE,BUDGET,TASTE,PROFILE_FIELDS,SOMMELIER_FOOD,recommendWines,wineInBudget,parseWineBudget,wineReason,wineOverview,money,safeHtml as h,hasOffensiveText} from './catalog-profile.mjs?v=sommelier-fichas-v2';
 import {catalogWineType} from './catalog-collections.mjs';
 import { winePairings, wineRegion, wineVintage, wineVolume } from './catalog-shopping.mjs';
 
@@ -19,9 +19,16 @@ export async function openGiftKit(existing=null) {
 }
 
 async function getData() {
-  const {data,error}=await client.supa.from('products').select(dataColumns).eq('active',true).order('name');
-  if(error)throw Error('Não foi possível consultar o catálogo.');
-  return {products:(data||[]).map(p=>({...p,price:client.catalogPrice(p)}))};
+  const products=[];
+  const pageSize=500;
+  for(let start=0;;start+=pageSize){
+    const {data,error}=await client.supa.from('products').select(dataColumns).eq('active',true)
+      .order('name').order('id').range(start,start+pageSize-1);
+    if(error)throw Error('Não foi possível consultar o catálogo.');
+    const rows=data||[];
+    products.push(...rows.map(p=>({...p,price:client.catalogPrice(p)})));
+    if(rows.length<pageSize)return {products};
+  }
 }
 
 function modal(title, panelClass='') {
@@ -47,7 +54,7 @@ const action=(attr,value,label,main=false)=>`<button type="button" class="featur
 const addToBag=(dialog,id)=>{client.add(id);dialog.close();client.openCart();};
 
 const QUESTIONS=[
-  ['occasion','Qual é a ocasião?',Object.entries(OCCASION).filter(([id])=>id!=='dia_a_dia')],
+  ['occasion','Qual é a ocasião?',Object.entries(OCCASION)],
   ['food','O que vai à mesa?',Object.entries(SOMMELIER_FOOD).map(([id,v])=>[id,v.label])],
   ['budget','Quanto você quer gastar por garrafa?',Object.entries(BUDGET).map(([id,v])=>[id,v.label])],
   ['taste','Que tipo de vinho você prefere?',Object.entries(TASTE)],
@@ -101,7 +108,7 @@ export function openSommelier() {
       sessionId=crypto.randomUUID();
       const recommended=results.map(({product})=>product.id);
       const loggedAnswers=analyticsAnswers(answers);
-      const metricsAllowed = allowsSommelierMetrics();
+      const metricsAllowed = answers.taste!=='sem_alcool' && allowsSommelierMetrics();
       log=metricsAllowed && recommended.length ? client.supa.rpc('record_sommelier_session',{p_id:sessionId,p_answers:loggedAnswers,p_recommended:recommended}).then(()=>{},()=>{}) : Promise.resolve();
       const mainWine=results[0]?.product;
       const companion=mainWine?.produto_combina_ids?.map(id=>data.products.find(p=>p.id===id)).find(p=>p&&/queijo|carne/i.test(p.category+' '+p.name)&&wineInBudget(mainWine.price+p.price,answers));

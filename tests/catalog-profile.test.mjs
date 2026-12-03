@@ -72,3 +72,22 @@ test('distingue molhos e só usa regras gerais com dados da ficha',()=>{
  assert.deepEqual(recommendWines(choices,{...answers,food:'massa_tomate',taste:'leve'}).results,[]);
  assert.deepEqual(recommendWines([{...red,harmoniza_com:['peixe'],taninos:'alta'}],{...answers,food:'peixe'}).results,[]);
 });
+
+test('usa os fatos do catálogo quando a ficha de degustação está incompleta',()=>{
+ const malbec={active:true,category:'Vinhos Tintos',id:'malbec',name:'Malbec Mendoza',tipo_vinho:'tinto',uvas:['Malbec'],descricao_curta:'Vinho tinto · Mendoza.',price:115};
+ const sauvignon={active:true,category:'Vinhos Brancos',id:'sauvignon',name:'Sauvignon Blanc',tipo_vinho:'branco',uvas:['Sauvignon Blanc'],descricao_curta:'Vinho branco · Chile.',price:105};
+ const answers={budget:'ate150',occasion:'churrasco',food:'carne',taste:'encorpado'};
+ const [match]=recommendWines([malbec,sauvignon],answers).results;
+ assert.equal(match.product.id,'malbec');
+ assert.match(wineReason(match,answers),/sugestão estimada/);
+ assert.equal(match.product.corpo,undefined);
+ assert.deepEqual(recommendWines([malbec,sauvignon],{...answers,taste:'leve',food:'peixe'}).results.map(hit=>hit.product.id),['sauvignon']);
+ assert.deepEqual(recommendWines([malbec],{...answers,budget:'personalizado',budgetMax:114.99}).results,[]);
+ assert.deepEqual(recommendWines([malbec,{...red,price:148}],answers).results.map(hit=>hit.product.id),['red','malbec']);
+});
+test('separa explicitamente a preferência sem álcool',()=>{
+ const zero={active:true,category:'Espumantes sem álcool',id:'zero',name:'Espumante sem álcool',tipo_vinho:'espumante',descricao_curta:'Espumante branco sem álcool.',price:79};
+ const answers={budget:'ate150',occasion:'comemoracao',food:'nenhuma',taste:'sem_alcool'};
+ assert.deepEqual(recommendWines([red,zero],answers).results.map(hit=>hit.product.id),['zero']);
+ assert.deepEqual(recommendWines([red,zero],{...answers,taste:'surpresa'}).results.map(hit=>hit.product.id),['red']);
+});
